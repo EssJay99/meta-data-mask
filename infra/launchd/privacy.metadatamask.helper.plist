@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Signed-helper-ready launchd job template for Meta Data Mask.
+
+  Install only a code-signed helper binary. Do not commit production signing
+  identities or private keys. Replace HELPER_BIN with the installed path after
+  notarization / Developer ID signing.
+
+  Example (lab, root shell):
+    cp infra/launchd/privacy.metadatamask.helper.plist /Library/LaunchDaemons/
+    # edit ProgramArguments[0] to the signed helper path
+    launchctl bootstrap system /Library/LaunchDaemons/privacy.metadatamask.helper.plist
+-->
+<plist version="1.0">
+  <dict>
+    <key>Label</key>
+    <string>privacy.metadatamask.helper</string>
+    <key>ProgramArguments</key>
+    <array>
+      <string>HELPER_BIN</string>
+    </array>
+    <key>EnvironmentVariables</key>
+    <dict>
+      <key>MDM_HELPER_SOCKET</key>
+      <string>/var/run/metadata-mask/helper.sock</string>
+      <key>MDM_HELPER_RUNTIME_DIR</key>
+      <string>/var/run/metadata-mask</string>
+    </dict>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>ProcessType</key>
+    <string>Standard</string>
+    <key>UserName</key>
+    <string>root</string>
+    <key>StandardOutPath</key>
+    <string>/var/log/metadata-mask-helper.log</string>
+    <key>StandardErrorPath</key>
+    <string>/var/log/metadata-mask-helper.err</string>
+  </dict>
+</plist>

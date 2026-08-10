@@ -1,0 +1,23 @@
+[Interface]
+Address = {{ wireguard_address }}
+ListenPort = {{ wireguard_port | default(51820) }}
+PrivateKey = {{ wireguard_private_key }}
+SaveConfig = false
+
+# Lab-only foundation. Production egress rules will use nftables with an
+# explicit default-deny policy and will be independently audited.
+PostUp = nft add table inet metadata_mask; nft add chain inet metadata_mask forward '{ type filter hook forward priority 0; policy drop; }'; nft add rule inet metadata_mask forward iifname "wg0" oifname "{{ egress_interface }}" accept; nft add rule inet metadata_mask forward iifname "{{ egress_interface }}" oifname "wg0" ct state established,related accept; nft add table ip metadata_mask_nat; nft add chain ip metadata_mask_nat postrouting '{ type nat hook postrouting priority 100; }'; nft add rule ip metadata_mask_nat postrouting oifname "{{ egress_interface }}" masquerade
+PostDown = nft delete table inet metadata_mask; nft delete table ip metadata_mask_nat
+
+{% for peer in wireguard_peers | default([]) %}
+[Peer]
+PublicKey = {{ peer.public_key }}
+AllowedIPs = {{ peer.allowed_ips }}
+{% if peer.endpoint is defined %}
+Endpoint = {{ peer.endpoint }}
+{% endif %}
+{% if peer.persistent_keepalive is defined %}
+PersistentKeepalive = {{ peer.persistent_keepalive }}
+{% endif %}
+
+{% endfor %}

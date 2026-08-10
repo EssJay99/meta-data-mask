@@ -1,0 +1,21 @@
+[package]
+name = "metadata-mask-license"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+base64.workspace = true
+ed25519-dalek = { workspace = true, features = ["rand_core"] }
+serde.workspace = true
+serde_json.workspace = true
+sha2 = "0.10"
+thiserror.workspace = true
+uuid.workspace = true
+
+[features]
+default = []
+# Signing helpers for offline keygen and the fulfillment API only.
+# The desktop app must never enable this feature.
+issuance = []

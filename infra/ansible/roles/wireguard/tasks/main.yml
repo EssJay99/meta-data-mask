@@ -1,0 +1,57 @@
+---
+- name: Install WireGuard, Unbound, and nftables
+  ansible.builtin.apt:
+    name:
+      - wireguard
+      - unbound
+      - nftables
+    state: present
+    update_cache: true
+
+- name: Require WireGuard private key for lab node
+  ansible.builtin.assert:
+    that:
+      - wireguard_private_key is defined
+      - wireguard_private_key | length > 0
+    fail_msg: >-
+      Set wireguard_private_key via Ansible Vault or --extra-vars.
+      Never commit private keys to git.
+
+- name: Enable IPv4 forwarding
+  ansible.posix.sysctl:
+    name: net.ipv4.ip_forward
+    value: "1"
+    state: present
+    sysctl_set: true
+    reload: true
+
+- name: Write WireGuard lab configuration
+  ansible.builtin.template:
+    src: wg0.conf.j2
+    dest: /etc/wireguard/wg0.conf
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Restart WireGuard
+
+- name: Write Unbound lab resolver configuration
+  ansible.builtin.template:
+    src: unbound.conf.j2
+    dest: /etc/unbound/unbound.conf.d/metadata-mask-lab.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Unbound
+
+- name: Enable Unbound on boot
+  ansible.builtin.systemd_service:
+    name: unbound
+    enabled: true
+    state: started
+
+- name: Enable WireGuard on boot
+  ansible.builtin.systemd_service:
+    name: wg-quick@wg0
+    enabled: true
+    state: started

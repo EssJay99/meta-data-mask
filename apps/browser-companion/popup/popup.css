@@ -1,0 +1,41 @@
+:root {
+  color: #eaf9f4;
+  background: #07110f;
+  font: 13px/1.45 system-ui, sans-serif;
+}
+
+body {
+  width: 280px;
+  margin: 0;
+  padding: 14px;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+header span,
+.status {
+  color: #89a59c;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.lede {
+  margin: 0 0 12px;
+  color: #89a59c;
+}
+
+label {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0 0 10px;
+}
+
+input {
+  margin-top: 2px;
+}

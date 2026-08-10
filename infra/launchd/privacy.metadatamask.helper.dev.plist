@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  UNSIGNED / DEV LaunchAgent template (user domain).
+  Generated/installed by scripts/helper-bootstrap-macos-dev.sh.
+  Never claim this path is code-signed.
+-->
+<plist version="1.0">
+  <dict>
+    <key>Label</key>
+    <string>privacy.metadatamask.helper.dev</string>
+    <key>ProgramArguments</key>
+    <array>
+      <string>HELPER_BIN</string>
+    </array>
+    <key>EnvironmentVariables</key>
+    <dict>
+      <key>MDM_HELPER_SOCKET</key>
+      <string>HELPER_SOCKET</string>
+      <key>MDM_HELPER_RUNTIME_DIR</key>
+      <string>HELPER_RUNTIME</string>
+    </dict>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+  </dict>
+</plist>

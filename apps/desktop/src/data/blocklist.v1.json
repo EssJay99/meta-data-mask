@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "name": "metadata-mask-lab-v1",
+  "generated_at_unix": 1754582400,
+  "key_id": null,
+  "signature": null,
+  "entries": [
+    {
+      "domain": "google-analytics.com",
+      "category": "analytics",
+      "note": "Common third-party analytics"
+    },
+    {
+      "domain": "www.google-analytics.com",
+      "category": "analytics",
+      "note": null
+    },
+    {
+      "domain": "googletagmanager.com",
+      "category": "analytics",
+      "note": null
+    },
+    {
+      "domain": "facebook.net",
+      "category": "advertising",
+      "note": "Social advertising pixels"
+    },
+    {
+      "domain": "doubleclick.net",
+      "category": "advertising",
+      "note": null
+    },
+    {
+      "domain": "scorecardresearch.com",
+      "category": "analytics",
+      "note": null
+    },
+    {
+      "domain": "hotjar.com",
+      "category": "fingerprinting",
+      "note": "Session replay / behavior"
+    },
+    {
+      "domain": "sentry.io",
+      "category": "telemetry",
+      "note": "Allowlist may be needed for apps you trust"
+    },
+    {
+      "domain": "amplitude.com",
+      "category": "analytics",
+      "note": null
+    },
+    {
+      "domain": "mixpanel.com",
+      "category": "analytics",
+      "note": null
+    },
+    {
+      "domain": "segment.io",
+      "category": "analytics",
+      "note": null
+    },
+    {
+      "domain": "newrelic.com",
+      "category": "telemetry",
+      "note": null
+    },
+    {
+      "domain": "telemetry.microsoft.com",
+      "category": "telemetry",
+      "note": "OS / product telemetry endpoint class"
+    },
+    {
+      "domain": "adservice.google.com",
+      "category": "advertising",
+      "note": null
+    },
+    {
+      "domain": "pixel.facebook.com",
+      "category": "advertising",
+      "note": null
+    }
+  ]
+}

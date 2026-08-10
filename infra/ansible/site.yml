@@ -1,0 +1,6 @@
+---
+- name: Configure Meta Data Mask VPN lab nodes
+  hosts: vpn_nodes
+  become: true
+  roles:
+    - wireguard

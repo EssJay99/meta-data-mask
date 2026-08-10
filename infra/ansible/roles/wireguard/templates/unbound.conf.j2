@@ -1,0 +1,12 @@
+server:
+    interface: {{ unbound_listen_address }}
+    port: 53
+    access-control: {{ unbound_access_control }} allow
+    access-control: 0.0.0.0/0 refuse
+    hide-identity: yes
+    hide-version: yes
+    qname-minimisation: yes
+    harden-glue: yes
+    harden-dnssec-stripped: yes
+    # Lab recursive resolver for WireGuard clients only.
+    # Do not expose this port on the public interface.

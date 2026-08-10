@@ -1,0 +1,21 @@
+{
+  "name": "meta-data-mask",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "workspaces": [
+    "apps/desktop",
+    "apps/browser-companion"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace @metadata-mask/desktop",
+    "check": "npm run check --workspace @metadata-mask/desktop && npm run check --workspace @metadata-mask/browser-companion",
+    "check:desktop": "npm run check --workspace @metadata-mask/desktop",
+    "check:companion": "npm run check --workspace @metadata-mask/browser-companion",
+    "dev": "npm run dev --workspace @metadata-mask/desktop",
+    "pack:companion": "npm run pack:chromium --workspace @metadata-mask/browser-companion"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

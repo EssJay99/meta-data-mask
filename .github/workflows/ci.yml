@@ -1,0 +1,117 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: Install Tauri Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - run: cargo fmt --all --check
+      - run: cargo check --workspace --all-targets
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace
+      - name: Helper bootstrap plan-only tests
+        run: cargo test -p metadata-mask-system-helper bootstrap:: -- --nocapture
+      - name: Conditional signing hooks (expect skip without secrets)
+        env:
+          # Intentionally unset — must skip and never claim signed.
+          MDM_APPLE_SIGNING_IDENTITY: ""
+          MDM_WINDOWS_PFX_BASE64: ""
+        run: |
+          chmod +x scripts/ci-sign-macos.sh
+          ./scripts/ci-sign-macos.sh /tmp/does-not-matter 2>&1 | tee /tmp/ci-sign-macos.out
+          grep -q 'SKIP' /tmp/ci-sign-macos.out
+          grep -q 'claims_signed=false' /tmp/ci-sign-macos.out
+
+  desktop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      - run: npm run pack:companion
+
+  # Windows named-pipe OOP helper smoke (non-destructive; no live WFP/WG).
+  windows-helper:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: Force non-destructive helper flags
+        shell: pwsh
+        run: |
+          "MDM_HELPER_ALLOW_LIVE_WFP=0" >> $env:GITHUB_ENV
+          "MDM_HELPER_ALLOW_LIVE_WG=0" >> $env:GITHUB_ENV
+          "MDM_HELPER_ALLOW_LIVE_NFT=0" >> $env:GITHUB_ENV
+          "MDM_HELPER_ALLOW_LIVE_SERVICE=0" >> $env:GITHUB_ENV
+      - name: Fmt check (Windows)
+        run: cargo fmt --all --check
+      - name: Clippy helper crates
+        run: cargo clippy -p metadata-mask-system-helper -p metadata-mask-system-helper-service --all-targets -- -D warnings
+      - name: Named-pipe + cross-OS helper tests
+        shell: pwsh
+        run: |
+          # Includes windows_named_pipe_hello_smoke on windows-latest.
+          cargo test -p metadata-mask-system-helper --lib -- --nocapture
+      - name: Build helper service binary
+        run: cargo build -p metadata-mask-system-helper-service
+      - name: Scripted smoke wrapper
+        shell: pwsh
+        run: ./scripts/ci-windows-helper-smoke.ps1
+      - name: Signing honesty (skip without secrets)
+        shell: pwsh
+        env:
+          MDM_WINDOWS_PFX_BASE64: ""
+          MDM_WINDOWS_PFX_PASSWORD: ""
+        run: |
+          $out = & ./scripts/ci-sign-windows.ps1 -Artifact "$env:TEMP\missing-artifact.exe" 2>&1 | Out-String
+          if ($out -notmatch 'SKIP') { throw "expected SKIP without secrets: $out" }
+          if ($out -notmatch 'claims_signed=false') { throw "expected claims_signed=false: $out" }
+
+  # Optional macOS job: dry-run bootstrap + conditional signing skip/verify.
+  sign-macos:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: macos-latest
+    needs: rust
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dry-run helper bootstrap + conditional codesign hook
+        env:
+          MDM_APPLE_SIGNING_IDENTITY: ${{ secrets.MDM_APPLE_SIGNING_IDENTITY }}
+          MDM_APPLE_API_KEY_ID: ${{ secrets.MDM_APPLE_API_KEY_ID }}
+          MDM_APPLE_API_ISSUER_ID: ${{ secrets.MDM_APPLE_API_ISSUER_ID }}
+          MDM_APPLE_API_PRIVATE_KEY: ${{ secrets.MDM_APPLE_API_PRIVATE_KEY }}
+        run: |
+          chmod +x scripts/ci-sign-macos.sh scripts/verify-helper-bootstrap-dry-run.sh \
+            scripts/helper-bootstrap-macos-dev.sh scripts/helper-bootstrap-macos-signed.sh
+          ./scripts/verify-helper-bootstrap-dry-run.sh
+          if [[ -z "${MDM_APPLE_SIGNING_IDENTITY}" ]]; then
+            ./scripts/ci-sign-macos.sh /tmp/x | tee /tmp/ci-sign.out
+            grep -q 'SKIP' /tmp/ci-sign.out
+            grep -q 'claims_signed=false' /tmp/ci-sign.out
+          else
+            echo "Apple signing secrets present; artifact packaging job not wired yet — not claiming signed."
+          fi

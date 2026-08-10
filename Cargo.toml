@@ -1,0 +1,38 @@
+[workspace]
+resolver = "2"
+members = [
+  "apps/desktop/src-tauri",
+  "crates/blocklist",
+  "crates/companion-protocol",
+  "crates/core",
+  "crates/lan",
+  "crates/leaks",
+  "crates/license",
+  "crates/scrub",
+  "crates/system-helper",
+  "crates/vpn",
+  "services/api",
+  "services/companion-host",
+  "services/system-helper",
+  "tools/license-keygen",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+rust-version = "1.85"
+
+[workspace.dependencies]
+anyhow = "1"
+axum = "0.8"
+base64 = "0.22"
+ed25519-dalek = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal"] }
+tower-http = { version = "0.6", features = ["cors", "trace"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+uuid = { version = "1", features = ["serde", "v4"] }

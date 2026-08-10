@@ -1,0 +1,13 @@
+{
+  "name": "@metadata-mask/browser-companion",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "Meta Data Mask browser companion (MV3)",
+  "type": "module",
+  "scripts": {
+    "build:rules": "node ./scripts/build-rules.mjs",
+    "check": "node ./scripts/build-rules.mjs && node ./scripts/validate.mjs",
+    "pack:chromium": "npm run check && node ./scripts/pack.mjs"
+  }
+}

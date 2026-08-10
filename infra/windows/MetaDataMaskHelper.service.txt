@@ -1,0 +1,11 @@
+# Meta Data Mask Windows service unit (scaffold)
+# ServiceName=MetaDataMaskHelper
+# DisplayName=Meta Data Mask Helper
+# BinaryPathName=HELPER_BIN
+# NamedPipe=\\.\pipe\metadata-mask-helper
+# Account=LocalSystem (requires admin install)
+# StartType=demand (dev) or auto (signed)
+# Consent: Mask-managed tunnel/kill-switch only; BYO untouched
+# Live install: admin + MDM_HELPER_ALLOW_LIVE_SERVICE=1 + scripts/helper-bootstrap-windows.ps1 -Apply
+# Rollback: sc.exe stop MetaDataMaskHelper; sc.exe delete MetaDataMaskHelper
+# Never claim signed unless Get-AuthenticodeSignature Status is Valid.

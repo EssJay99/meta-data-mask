@@ -1,0 +1,28 @@
+[package]
+name = "metadata-mask-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "metadata_mask_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+sha2 = "0.10"
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+base64.workspace = true
+metadata-mask-blocklist = { path = "../../../crates/blocklist" }
+metadata-mask-companion-protocol = { path = "../../../crates/companion-protocol" }
+metadata-mask-core = { path = "../../../crates/core" }
+metadata-mask-leaks = { path = "../../../crates/leaks" }
+metadata-mask-license = { path = "../../../crates/license" }
+metadata-mask-scrub = { path = "../../../crates/scrub" }
+metadata-mask-system-helper = { path = "../../../crates/system-helper" }
+metadata-mask-vpn = { path = "../../../crates/vpn" }
+serde.workspace = true
+serde_json.workspace = true
+tauri = { version = "2", features = [] }

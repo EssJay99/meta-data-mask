@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Meta Data Mask Companion</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <strong>Meta Data Mask</strong>
+      <span>Companion</span>
+    </header>
+    <p class="lede">
+      Local-first browser shields. Fingerprint resistance is optional and limited.
+    </p>
+    <label><input id="blockTrackers" type="checkbox" /> Block lab trackers</label>
+    <label><input id="cleanLinks" type="checkbox" /> Clean tracking links</label>
+    <label><input id="pixelHints" type="checkbox" /> Highlight likely pixels</label>
+    <label>
+      <input id="fingerprintResistance" type="checkbox" />
+      Limited fingerprint noise (may break sites)
+    </label>
+    <p id="status" class="status"></p>
+    <script src="popup.js"></script>
+  </body>
+</html>
