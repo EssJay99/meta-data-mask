@@ -1,6 +1,8 @@
 /target/
 /node_modules/
+**/node_modules/
 /dist/
+/apps/desktop/dist/
 /apps/browser-companion/dist/
 /.env
 /.env.*
