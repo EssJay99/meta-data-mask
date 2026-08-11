@@ -9,11 +9,6 @@ mod other;
 #[cfg(target_os = "windows")]
 mod windows;
 
-#[cfg(target_os = "linux")]
-pub use linux::LinuxTunnelBackend;
-#[cfg(target_os = "windows")]
-pub use windows::WindowsTunnelBackend;
-
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ApplyOutcome {
     pub applied: bool,
