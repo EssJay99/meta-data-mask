@@ -25,7 +25,7 @@ jobs:
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
       - name: Helper bootstrap plan-only tests
-        run: cargo test -p metadata-mask-system-helper bootstrap:: -- --nocapture
+        run: "cargo test -p metadata-mask-system-helper bootstrap:: -- --nocapture"
       - name: Conditional signing hooks (expect skip without secrets)
         env:
           # Intentionally unset — must skip and never claim signed.
