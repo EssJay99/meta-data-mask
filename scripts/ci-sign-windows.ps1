@@ -19,9 +19,9 @@ if (-not $env:MDM_WINDOWS_PFX_BASE64) { $missing += "MDM_WINDOWS_PFX_BASE64" }
 if (-not $env:MDM_WINDOWS_PFX_PASSWORD) { $missing += "MDM_WINDOWS_PFX_PASSWORD" }
 
 if ($missing.Count -gt 0) {
-  Write-Host "ci-sign-windows: SKIP — secrets not configured: $($missing -join ', ')"
-  Write-Host "claims_signed=false (no verify performed)."
-  Write-Host "See docs/release-signing.md for required GitHub Actions secrets."
+  Write-Output "ci-sign-windows: SKIP — secrets not configured: $($missing -join ', ')"
+  Write-Output "claims_signed=false (no verify performed)."
+  Write-Output "See docs/release-signing.md for required GitHub Actions secrets."
   exit 0
 }
 

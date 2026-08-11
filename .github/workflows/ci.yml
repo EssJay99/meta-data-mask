@@ -87,7 +87,8 @@ jobs:
           MDM_WINDOWS_PFX_BASE64: ""
           MDM_WINDOWS_PFX_PASSWORD: ""
         run: |
-          $out = & ./scripts/ci-sign-windows.ps1 -Artifact "$env:TEMP\missing-artifact.exe" 2>&1 | Out-String
+          $out = & ./scripts/ci-sign-windows.ps1 -Artifact "$env:TEMP\missing-artifact.exe" *>&1 | Out-String
+          if ($LASTEXITCODE -ne 0) { throw "sign script exit=$LASTEXITCODE output=$out" }
           if ($out -notmatch 'SKIP') { throw "expected SKIP without secrets: $out" }
           if ($out -notmatch 'claims_signed=false') { throw "expected claims_signed=false: $out" }
 
