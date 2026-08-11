@@ -10,6 +10,8 @@ use serde::Serialize;
 use std::sync::OnceLock;
 
 mod companion_state;
+// Optional offline-verify helpers remain for operator/lab tooling; not product UX.
+#[allow(dead_code)]
 mod license_state;
 mod vpn_state;
 
@@ -116,9 +118,6 @@ pub fn run() {
             run_local_leak_checks,
             tracker_dns_status,
             tracker_dns_lookup,
-            license_state::license_status,
-            license_state::activate_license,
-            license_state::deactivate_local_license,
             companion_state::companion_status,
             vpn_state::vpn_status,
             vpn_state::helper_install_status,

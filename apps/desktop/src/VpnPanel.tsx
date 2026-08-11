@@ -39,9 +39,9 @@ export function VpnPanel({ onStatus }: VpnPanelProps) {
   const [status, setStatus] = useState<VpnStatus | null>(null);
   const [confText, setConfText] = useState(SAMPLE_LAB);
   const [source, setSource] = useState<"bring_your_own" | "lab" | "operated">(
-    "lab",
+    "bring_your_own",
   );
-  const [killSwitchRequested, setKillSwitchRequested] = useState(true);
+  const [killSwitchRequested, setKillSwitchRequested] = useState(false);
   const [userConsent, setUserConsent] = useState(false);
   const [plan, setPlan] = useState<VpnConnectionPlan | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -87,8 +87,8 @@ export function VpnPanel({ onStatus }: VpnPanelProps) {
       updatePreferences({
         ...preferences,
         ourConfigPresent: true,
-        entitlement:
-          source === "operated" ? "active" : preferences.entitlement,
+        // Core product never requires a VPN subscription entitlement.
+        entitlement: preferences.entitlement,
       });
       setError(null);
       setStatus((current) =>
@@ -190,10 +190,10 @@ export function VpnPanel({ onStatus }: VpnPanelProps) {
     <section className="tool-panel" aria-labelledby="vpn-heading">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">Optional network layer</p>
+          <p className="eyebrow">Optional · bring your own</p>
           <h2 id="vpn-heading">VPN</h2>
         </div>
-        <span className="local-only">VPN-agnostic shields</span>
+        <span className="local-only">Never gates local shields</span>
       </div>
 
       <div className="status-chips" aria-label="VPN status">
@@ -251,15 +251,6 @@ export function VpnPanel({ onStatus }: VpnPanelProps) {
       </label>
       <div className="step-actions">
         <button
-          className={`secondary-action ${source === "lab" ? "nav-pill--on" : ""}`}
-          onClick={() => {
-            setSource("lab");
-            setKillSwitchRequested(true);
-          }}
-        >
-          Lab
-        </button>
-        <button
           className={`secondary-action ${source === "bring_your_own" ? "nav-pill--on" : ""}`}
           onClick={() => {
             setSource("bring_your_own");
@@ -269,13 +260,22 @@ export function VpnPanel({ onStatus }: VpnPanelProps) {
           BYO
         </button>
         <button
+          className={`secondary-action ${source === "lab" ? "nav-pill--on" : ""}`}
+          onClick={() => {
+            setSource("lab");
+            setKillSwitchRequested(true);
+          }}
+        >
+          Lab
+        </button>
+        <button
           className={`secondary-action ${source === "operated" ? "nav-pill--on" : ""}`}
           onClick={() => {
             setSource("operated");
             setKillSwitchRequested(true);
           }}
         >
-          Our VPN
+          Self-host
         </button>
       </div>
 

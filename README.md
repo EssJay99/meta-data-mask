@@ -1,15 +1,20 @@
 # Meta Data Mask
 
 A privacy-first desktop appliance that helps people understand and reduce
-data harvesting across files, networks, browsers, devices, accounts, and
+data harvesting across files, networks, browsers, devices, and
 communications.
 
 ## Product model
 
-- The local desktop app is a one-time purchase and remains usable forever.
-- The app works with no VPN, any third-party VPN, or self-hosted WireGuard.
-- The Meta Data Mask VPN is a separate, optional subscription.
-- Local protection never expires when the VPN subscription ends.
+- **MIT open source** — free for everyone. No signup, no accounts, no anonymous
+  account numbers, and no license key to unlock core protection.
+- Local shields (scrub, leak guard, tracker DNS, sensors, clipboard, LAN quiet,
+  share check, identity coach, browser companion) work fully offline on your
+  machine.
+- The app works with **no VPN**, any third-party VPN, or self-hosted WireGuard.
+- Any future operated VPN network is optional and **never gates** local
+  protection. There is no subscription entitlement lock-in for core features.
+- Honest privacy: no phone-home for accounts or entitlements.
 
 ## Repository
 
@@ -21,27 +26,27 @@ crates/companion-protocol/ Strict native-messaging status protocol
 crates/core/               Threat catalog and privacy score engine
 crates/lan/                LAN Quiet guided status helpers
 crates/leaks/              Local leak / VPN-interface observations
-crates/license/            Offline-verifiable perpetual licenses
+crates/license/            Optional operator/lab signed-token tooling (not a product gate)
 crates/scrub/              File metadata inspection and removal
 crates/system-helper/      Authenticated helper protocol + Mask-managed VPN apply
 crates/vpn/                WireGuard client scaffolding (no live tunnel)
-services/api/              License issuance + optional VPN entitlement API
+services/api/              Optional lab control-plane stubs (not required for the app)
 services/companion-host/   Browser native-messaging host
 services/system-helper/    Out-of-process elevated helper binary
-tools/license-keygen/      Offline Ed25519 issuer key tooling
+tools/license-keygen/      Offline Ed25519 tooling for lab operators only
 infra/                     VPN lab + launchd helper templates
 docs/                      Threat model and architecture decisions
 ```
 
 See [Rust verification and pending native work](docs/rust-blocked.md).
 See [Companion bridge](docs/companion-bridge.md) for extension status wiring.
-See [perpetual licensing](docs/licensing.md), [VPN lab](docs/vpn-lab.md),
+See [optional operator tokens](docs/licensing.md), [VPN lab](docs/vpn-lab.md),
 [no-logs policy](docs/no-logs.md), [out-of-process helper](docs/out-of-process-helper.md),
 [packaging](docs/packaging.md), [release signing](docs/release-signing.md), and the
 [system-helper guardrails](docs/system-helper.md).
 
-Desktop sections: **Protection** (shields + optional VPN status), **Share Check**,
-**Identity Coach**, and **Ownership** (offline perpetual license verification).
+Desktop sections: **Protection** (shields + optional BYO VPN), **Share Check**,
+**Identity Coach**, and **About** (MIT · no accounts).
 
 ## Security boundary
 

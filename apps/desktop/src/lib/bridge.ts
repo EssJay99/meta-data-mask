@@ -9,22 +9,6 @@ export type { LeakFinding, LeakReport };
 
 type TauriInvoke = <T>(cmd: string, args?: Record<string, unknown>) => Promise<T>;
 
-export type LicenseStatus = {
-  state: "active" | "unlicensed" | "invalid" | "unavailable";
-  detail: string;
-  licenseId?: string | null;
-  issuedAtUnix?: number | null;
-  deviceLimit?: number | null;
-  localFeaturesPerpetual: boolean;
-  vpnEntitlement: "separate_optional_subscription";
-  publicKeyFingerprint?: string | null;
-  matchedKid?: string | null;
-  matchedCurrent?: boolean | null;
-  rotationWindowOpen?: boolean;
-  previousPublicKeyFingerprint?: string | null;
-  previousValidUntilUnix?: number | null;
-};
-
 export type VpnStatus = {
   mode:
     | "none"
@@ -225,48 +209,6 @@ export async function runLeakChecks(): Promise<LeakReport> {
   } catch {
     return browser;
   }
-}
-
-export async function getLicenseStatus(): Promise<LicenseStatus> {
-  const invoke = getInvoke();
-  if (!invoke) {
-    return {
-      state: "unavailable",
-      detail:
-        "Native offline signature verification is available in the Tauri app, not the Vite browser preview.",
-      localFeaturesPerpetual: false,
-      vpnEntitlement: "separate_optional_subscription",
-      publicKeyFingerprint: null,
-      matchedKid: null,
-      matchedCurrent: null,
-      rotationWindowOpen: false,
-      previousPublicKeyFingerprint: null,
-      previousValidUntilUnix: null,
-    };
-  }
-  return invoke<LicenseStatus>("license_status");
-}
-
-export async function activateLicense(
-  encodedLicense: string,
-): Promise<LicenseStatus> {
-  const invoke = getInvoke();
-  if (!invoke) {
-    throw new Error(
-      "Open the native Tauri app to verify and store a signed perpetual license.",
-    );
-  }
-  return invoke<LicenseStatus>("activate_license", {
-    encodedLicense,
-  });
-}
-
-export async function deactivateLocalLicense(): Promise<LicenseStatus> {
-  const invoke = getInvoke();
-  if (!invoke) {
-    throw new Error("Native local license storage is unavailable in this preview.");
-  }
-  return invoke<LicenseStatus>("deactivate_local_license");
 }
 
 export async function getNativeCompanionStatus(): Promise<NativeCompanionStatus | null> {

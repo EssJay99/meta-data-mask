@@ -1,3 +1,10 @@
+//! Optional lab control-plane stubs for Meta Data Mask.
+//!
+//! This service is **not** required to run the desktop app. Core protection is
+//! MIT open source with no accounts, signup, or license gate. Issuance and VPN
+//! entitlement routes exist only for operator/lab experiments and must stay
+//! disabled for the default product path.
+
 use std::collections::HashMap;
 use std::env;
 use std::fs;
@@ -112,6 +119,8 @@ const NEVER_STORED: &[&str] = &[
     "payment_instrument",
     "government_id",
     "precise_location",
+    "user_accounts",
+    "account_credentials",
 ];
 
 const MAY_STORE_IF_ISSUANCE_ENABLED: &[&str] = &[
@@ -127,6 +136,8 @@ const MAY_STORE_IF_ISSUANCE_ENABLED: &[&str] = &[
 struct PrivacyPolicyResponse {
     policy_version: &'static str,
     no_activity_telemetry: bool,
+    no_user_accounts: bool,
+    core_shields_ungated: bool,
     offline_license_verify: bool,
     never_stored: &'static [&'static str],
     may_store_if_issuance_enabled: &'static [&'static str],
@@ -219,13 +230,15 @@ async fn health(State(state): State<AppState>) -> Json<HealthResponse> {
 
 async fn privacy_policy() -> Json<PrivacyPolicyResponse> {
     Json(PrivacyPolicyResponse {
-        policy_version: "2026-08-10",
+        policy_version: "2026-08-11",
         no_activity_telemetry: true,
+        no_user_accounts: true,
+        core_shields_ungated: true,
         offline_license_verify: true,
         never_stored: NEVER_STORED,
         may_store_if_issuance_enabled: MAY_STORE_IF_ISSUANCE_ENABLED,
         vpn_entitlement_independent_of_app_license: true,
-        detail: "This control API must not become a phone-home for browsing, DNS, files, or tunnel activity. See docs/no-logs.md.",
+        detail: "Lab-only control API. Desktop core shields need no accounts or license keys. This API must not become a phone-home for browsing, DNS, files, tunnel activity, or entitlements. See docs/no-logs.md.",
     })
 }
 

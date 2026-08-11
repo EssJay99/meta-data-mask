@@ -85,20 +85,22 @@ The following frequently missed vectors are included from the beginning:
 - Unique TLS/application fingerprints even when content is encrypted.
 - Link decoration (`utm_*`, click IDs) copied between apps.
 - Crash reports, logs, core dumps, swap, and temporary-file residue.
-- Update checks and license activation becoming a new tracking beacon.
+- Update checks becoming a new tracking beacon (avoid account/entitlement
+  phone-home; keep updates optional and privacy-preserving).
 - Accessibility APIs that can expose screen and input content to local apps.
 - Browser extension supply-chain compromise and excessive permissions.
 - Captive portals and pre-tunnel traffic during startup/reconnect.
 - Time-zone, locale, language, font, monitor, GPU, and power-state fingerprints.
 - DNS blocking breakage that pressures users to disable all protection.
 - Backups retaining data after local deletion.
-- Correlation caused by a stable VPN account, payment, peer key, or exit pattern.
+- Correlation caused by a stable third-party VPN account, payment, peer key, or
+  exit pattern (Mask itself does not require such an account).
 - Abuse of privacy features by unauthorized users on shared devices.
 
 ## Security objectives
 
 1. Local features work offline and send no activity telemetry by default.
-2. License verification reveals no browsing, files, installed apps, or VPN choice.
+2. Core protection requires no accounts, license keys, or entitlement phone-home.
 3. Signed manifests contain data only; they can never execute arbitrary code.
 4. Each privileged operation is narrow, explicit, reversible, and auditable.
 5. A shield failure is visible and never silently reported as protection.

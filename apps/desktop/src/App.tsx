@@ -9,7 +9,7 @@ import { LanQuietPanel } from "./LanQuietPanel";
 import { ShareCheckPanel } from "./ShareCheckPanel";
 import { IdentityCoachPanel } from "./IdentityCoachPanel";
 import { CompanionStatusPanel } from "./CompanionStatusPanel";
-import { LicensePanel } from "./LicensePanel";
+import { AboutPanel } from "./AboutPanel";
 import { VpnPanel } from "./VpnPanel";
 import { runLeakChecks, type LeakFinding } from "./lib/bridge";
 import { auditSensors } from "./lib/sensorAudit";
@@ -22,7 +22,7 @@ import {
 
 type ShieldId = "file" | "tracker" | "leak" | "sensor" | "clipboard" | "lan";
 type ShieldState = "protected" | "attention" | "unknown";
-type AppSection = "protection" | "share" | "identity" | "ownership";
+type AppSection = "protection" | "share" | "identity" | "about";
 
 type Shield = {
   id: ShieldId;
@@ -262,11 +262,11 @@ export function App() {
           <em data-tone={coachOverall}>{coachOverall}</em>
         </button>
         <button
-          className={`nav-pill ${section === "ownership" ? "nav-pill--on" : ""}`}
-          onClick={() => setSection("ownership")}
+          className={`nav-pill ${section === "about" ? "nav-pill--on" : ""}`}
+          onClick={() => setSection("about")}
         >
-          Ownership
-          <em>perpetual app</em>
+          About
+          <em>MIT · no accounts</em>
         </button>
       </nav>
 
@@ -395,12 +395,12 @@ export function App() {
         <IdentityCoachPanel onOverall={setCoachOverall} />
       ) : null}
 
-      {section === "ownership" ? <LicensePanel /> : null}
+      {section === "about" ? <AboutPanel /> : null}
 
       <footer>
-        <span>App owned forever</span>
+        <span>MIT · free for everyone</span>
+        <span>No accounts</span>
         <span>Any VPN supported</span>
-        <span>Network VPN optional</span>
       </footer>
     </main>
   );

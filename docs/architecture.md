@@ -8,7 +8,10 @@
 3. **VPN agnostic:** local shields work with no VPN or any vendor's VPN.
 4. **Fail honestly:** unknown and degraded are not rendered as protected.
 5. **Data minimization:** do not create telemetry that then needs protection.
-6. **Replaceable network:** the optional operated VPN is a separate entitlement.
+6. **No accounts:** core protection never requires signup, login, license keys,
+   or subscription entitlement. Optional VPN is bring-your-own / self-host first.
+7. **Replaceable network:** any future operated VPN is optional and never gates
+   local shields.
 
 ## Components
 
@@ -19,12 +22,10 @@ flowchart LR
   Core --> Scrub[Scrub Engine]
   Core --> Helper[Privileged Helper]
   Core --> Extension[Browser Companion]
-  Core --> License[Offline License]
   Helper --> DNS[Local DNS Shield]
   Helper --> Firewall[Firewall and Tunnel]
-  Firewall --> AnyVPN[Any VPN]
-  Firewall --> OurVPN[Optional Our VPN]
-  License -.-> API[Minimal Control API]
+  Firewall --> AnyVPN[Any VPN / BYO WireGuard]
+  Firewall -.-> OptVPN[Optional operated VPN]
 ```
 
 ## Trust boundaries
@@ -35,7 +36,8 @@ flowchart LR
   allowlist of operations. It never accepts shell text.
 - Browser companion communication uses native messaging with a fixed schema.
 - Update and blocklist signatures use separate keys to limit blast radius.
-- The control API cannot remotely enable shields or inspect local activity.
+- Optional lab control-plane stubs cannot remotely enable shields or inspect
+  local activity, and are not required to run the desktop app.
 
 ## Privacy score
 
@@ -54,15 +56,14 @@ shown separately and never lower a user into fear-driven dark patterns.
 ## Storage
 
 - Settings: OS-protected application directory, schema-versioned.
-- License: signed envelope under the app data directory with private file
-  permissions; verified offline against a build-selected public key.
 - Activity: no browsing history or per-domain event history by default.
-  See `docs/no-logs.md` and `GET /v1/privacy`.
+  See `docs/no-logs.md`.
 - Diagnostics: bounded local ring buffer with redaction and user-controlled
   export only; never an automatic phone-home. No secrets, file names, domains,
   IPs, or peer keys in exported diagnostics.
 - VPN: optional WireGuard profiles reference keychain/path ids; private keys
   are never inlined into rendered lab configs.
+- Accounts / license gates: none in the product path.
 
 ## Update model
 
