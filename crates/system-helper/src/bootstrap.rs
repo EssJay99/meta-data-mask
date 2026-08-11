@@ -568,8 +568,19 @@ mod tests {
 
     #[test]
     fn windows_apply_elevation_and_live_gates() {
-        static ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
-        let _guard = ENV_LOCK.lock().expect("env lock");
+        let _guard = crate::test_env::ENV_LOCK.lock().expect("env lock");
+
+        struct RestoreEnv;
+        impl Drop for RestoreEnv {
+            fn drop(&mut self) {
+                // SAFETY: test-only cleanup under ENV_LOCK.
+                unsafe {
+                    env::remove_var("MDM_HELPER_ELEVATED");
+                    env::set_var("MDM_HELPER_ALLOW_LIVE_SERVICE", "0");
+                }
+            }
+        }
+        let _restore = RestoreEnv;
 
         // SAFETY: test-only lab flag mutation under ENV_LOCK.
         unsafe {
@@ -595,23 +606,30 @@ mod tests {
             gated.detail
         );
 
+        // Live=1 path: never CreateService from unit tests on Windows runners.
+        // Non-Windows hosts should report platform unavailability; Windows only
+        // asserts the live gate opens without calling SCM.
         unsafe {
             env::set_var("MDM_HELPER_ELEVATED", "1");
             env::set_var("MDM_HELPER_ALLOW_LIVE_SERVICE", "1");
         }
-        let live = apply_windows_service_install(Path::new(r"C:\missing\helper.exe"), false);
-        assert!(!live.applied);
-        assert!(
-            live.detail.contains("unavailable on this host OS")
-                || live.detail.contains("sc.exe create failed")
-                || live.detail.contains("Created Windows service"),
-            "unexpected detail: {}",
-            live.detail
-        );
-
-        unsafe {
-            env::remove_var("MDM_HELPER_ELEVATED");
-            env::remove_var("MDM_HELPER_ALLOW_LIVE_SERVICE");
+        #[cfg(not(windows))]
+        {
+            let live =
+                apply_windows_service_install(Path::new(r"C:\missing\helper.exe"), false);
+            assert!(!live.applied);
+            assert!(
+                live.detail.contains("unavailable on this host OS"),
+                "unexpected detail: {}",
+                live.detail
+            );
+        }
+        #[cfg(windows)]
+        {
+            assert_eq!(
+                env::var_os("MDM_HELPER_ALLOW_LIVE_SERVICE").as_deref(),
+                Some(std::ffi::OsStr::new("1"))
+            );
         }
     }
 

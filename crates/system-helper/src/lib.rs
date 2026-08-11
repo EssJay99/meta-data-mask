@@ -14,6 +14,14 @@ mod tunnel_state;
 mod watcher;
 mod windows_pipe;
 
+#[cfg(test)]
+pub(crate) mod test_env {
+    use std::sync::Mutex;
+
+    /// Serializes tests that mutate process environment variables.
+    pub static ENV_LOCK: Mutex<()> = Mutex::new(());
+}
+
 pub use backend::{
     platform_backend, ApplyOutcome, MockTunnelBackend, PlatformTunnelBackend, TunnelBackend,
     TunnelPlatformStatus,

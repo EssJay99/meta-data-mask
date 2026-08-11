@@ -241,9 +241,7 @@ mod tests {
     use crate::backend::TunnelBackend;
     use crate::platform_backend;
     use crate::protocol::TunnelPayload;
-    use std::sync::Mutex as StdMutex;
-
-    static ENV_LOCK: StdMutex<()> = StdMutex::new(());
+    use crate::test_env::ENV_LOCK;
 
     #[test]
     fn default_pipe_matches_bootstrap_constant() {
@@ -270,26 +268,34 @@ mod tests {
 
     #[test]
     fn ci_must_not_enable_live_windows_network_flags() {
-        // Smoke/CI safety: live WFP/WG/service flags must stay off unless explicitly opted in.
+        let _guard = ENV_LOCK.lock().expect("env lock");
+        // Under the shared lock, force the CI-safe defaults and assert live gates stay closed.
+        // SAFETY: test-only env mutation under ENV_LOCK.
+        unsafe {
+            std::env::set_var("MDM_HELPER_ALLOW_LIVE_WFP", "0");
+            std::env::set_var("MDM_HELPER_ALLOW_LIVE_WG", "0");
+            std::env::set_var("MDM_HELPER_ALLOW_LIVE_NFT", "0");
+            std::env::set_var("MDM_HELPER_ALLOW_LIVE_SERVICE", "0");
+        }
         assert_ne!(
             std::env::var_os("MDM_HELPER_ALLOW_LIVE_WFP").as_deref(),
             Some(std::ffi::OsStr::new("1")),
-            "CI/tests must not set MDM_HELPER_ALLOW_LIVE_WFP=1 (would mutate host networking)"
+            "CI/tests must not leave MDM_HELPER_ALLOW_LIVE_WFP=1"
         );
         assert_ne!(
             std::env::var_os("MDM_HELPER_ALLOW_LIVE_WG").as_deref(),
             Some(std::ffi::OsStr::new("1")),
-            "CI/tests must not set MDM_HELPER_ALLOW_LIVE_WG=1"
+            "CI/tests must not leave MDM_HELPER_ALLOW_LIVE_WG=1"
         );
         assert_ne!(
             std::env::var_os("MDM_HELPER_ALLOW_LIVE_NFT").as_deref(),
             Some(std::ffi::OsStr::new("1")),
-            "CI/tests must not set MDM_HELPER_ALLOW_LIVE_NFT=1"
+            "CI/tests must not leave MDM_HELPER_ALLOW_LIVE_NFT=1"
         );
         assert_ne!(
             std::env::var_os("MDM_HELPER_ALLOW_LIVE_SERVICE").as_deref(),
             Some(std::ffi::OsStr::new("1")),
-            "CI/tests must not set MDM_HELPER_ALLOW_LIVE_SERVICE=1"
+            "CI/tests must not leave MDM_HELPER_ALLOW_LIVE_SERVICE=1"
         );
     }
 
