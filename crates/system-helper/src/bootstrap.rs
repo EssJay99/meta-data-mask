@@ -615,8 +615,7 @@ mod tests {
         }
         #[cfg(not(windows))]
         {
-            let live =
-                apply_windows_service_install(Path::new(r"C:\missing\helper.exe"), false);
+            let live = apply_windows_service_install(Path::new(r"C:\missing\helper.exe"), false);
             assert!(!live.applied);
             assert!(
                 live.detail.contains("unavailable on this host OS"),
