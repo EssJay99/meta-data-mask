@@ -418,13 +418,10 @@ mod tests {
             }),
             tunnel: Some(payload),
         });
-        match apply {
-            Ok(response) => {
-                assert!(!response.claims_connected);
-                assert!(!response.tunnel_up);
-                assert!(!response.kill_switch_active);
-            }
-            Err(_) => {}
+        if let Ok(response) = apply {
+            assert!(!response.claims_connected);
+            assert!(!response.tunnel_up);
+            assert!(!response.kill_switch_active);
         }
 
         drop(client);

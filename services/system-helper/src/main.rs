@@ -1,9 +1,12 @@
 use std::env;
 use std::path::PathBuf;
 use std::sync::Mutex;
+#[cfg(unix)]
 use std::time::Duration;
 
-use anyhow::{Context, Result};
+#[cfg(unix)]
+use anyhow::Context;
+use anyhow::Result;
 #[cfg(not(any(unix, windows)))]
 use metadata_mask_system_helper::HELPER_PROTOCOL_VERSION;
 #[cfg(windows)]
