@@ -49,7 +49,7 @@ export const SHARE_CHECK_ITEMS: ShareCheckItem[] = [
     id: "tracker-dns",
     title: "Tracker DNS awareness",
     detail:
-      "Stub blocklist can flag known trackers. System DNS override is still guided/pending.",
+      "Start the local DNS filter (127.0.0.1:5353) for real sinkholing. System-wide DNS/hosts apply stays guided until you consent to elevation.",
     coverage: "guided",
     autoHint: "tracker",
   },

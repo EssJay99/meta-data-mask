@@ -5,6 +5,7 @@ members = [
   "crates/blocklist",
   "crates/companion-protocol",
   "crates/core",
+  "crates/dns-filter",
   "crates/lan",
   "crates/leaks",
   "crates/license",

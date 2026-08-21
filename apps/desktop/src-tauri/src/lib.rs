@@ -1,15 +1,16 @@
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
-use metadata_mask_blocklist::{default_lab_engine, TrackerDnsStatus};
+use metadata_mask_blocklist::default_lab_engine;
 use metadata_mask_core::{
     calculate_privacy_score, default_shield_observations, PrivacyScore, ShieldObservation,
 };
-use metadata_mask_leaks::{inspect_local_network, LeakReport};
+use metadata_mask_leaks::{inspect_local_network_with_hint, LeakReport};
 use metadata_mask_scrub::{inspect_bytes, scrub_bytes, MediaInspection, ScrubError};
 use serde::Serialize;
 use std::sync::OnceLock;
 
 mod companion_state;
+mod dns_state;
 // Optional offline-verify helpers remain for operator/lab tooling; not product UX.
 #[allow(dead_code)]
 mod license_state;
@@ -72,26 +73,18 @@ fn scrub_media(bytes: Vec<u8>) -> Result<ScrubResultDto, String> {
 
 #[tauri::command]
 fn run_local_leak_checks() -> LeakReport {
-    inspect_local_network()
-}
-
-#[tauri::command]
-fn tracker_dns_status(enabled: bool) -> TrackerDnsStatus {
-    blocklist_engine().status(enabled)
+    inspect_local_network_with_hint(Some(dns_state::local_filter_hint()))
 }
 
 #[tauri::command]
 fn tracker_dns_lookup(host: String) -> DomainLookupDto {
     let engine = blocklist_engine();
     let normalized = host.trim().trim_end_matches('.').to_ascii_lowercase();
+    let blocked = engine.is_blocked(&normalized);
     DomainLookupDto {
         host: normalized.clone(),
-        blocked: engine.is_blocked(&normalized),
-        matched: if engine.is_blocked(&normalized) {
-            Some(normalized)
-        } else {
-            None
-        },
+        blocked,
+        matched: if blocked { Some(normalized) } else { None },
     }
 }
 
@@ -116,8 +109,11 @@ pub fn run() {
             inspect_media,
             scrub_media,
             run_local_leak_checks,
-            tracker_dns_status,
+            dns_state::tracker_dns_status,
             tracker_dns_lookup,
+            dns_state::tracker_dns_start_filter,
+            dns_state::tracker_dns_stop_filter,
+            dns_state::tracker_dns_hosts_plan,
             companion_state::companion_status,
             vpn_state::vpn_status,
             vpn_state::helper_install_status,

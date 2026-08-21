@@ -18,6 +18,7 @@ base64.workspace = true
 metadata-mask-blocklist = { path = "../../../crates/blocklist" }
 metadata-mask-companion-protocol = { path = "../../../crates/companion-protocol" }
 metadata-mask-core = { path = "../../../crates/core" }
+metadata-mask-dns-filter = { path = "../../../crates/dns-filter" }
 metadata-mask-leaks = { path = "../../../crates/leaks" }
 metadata-mask-license = { path = "../../../crates/license" }
 metadata-mask-scrub = { path = "../../../crates/scrub" }

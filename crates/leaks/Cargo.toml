@@ -6,4 +6,5 @@ license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+metadata-mask-blocklist = { path = "../blocklist" }
 serde.workspace = true

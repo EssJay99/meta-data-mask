@@ -191,10 +191,16 @@ export function VpnPanel({ onStatus }: VpnPanelProps) {
       <div className="section-heading">
         <div>
           <p className="eyebrow">Optional · bring your own</p>
-          <h2 id="vpn-heading">VPN</h2>
+          <h2 id="vpn-heading">WireGuard / VPN</h2>
         </div>
         <span className="local-only">Never gates local shields</span>
       </div>
+
+      <p className="panel-empty">
+        Paste a standard WireGuard config from any provider or your lab. Prefer
+        <code> PrivateKeyRef </code> paths — never paste live private keys into
+        chat logs. Mask will not claim connected until a tunnel is verified.
+      </p>
 
       <div className="status-chips" aria-label="VPN status">
         <div className={`status-chip status-chip--${vpnTone(status)}`}>

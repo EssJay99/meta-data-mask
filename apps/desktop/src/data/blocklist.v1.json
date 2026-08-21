@@ -21,12 +21,27 @@
       "note": null
     },
     {
+      "domain": "www.googletagmanager.com",
+      "category": "analytics",
+      "note": null
+    },
+    {
       "domain": "facebook.net",
       "category": "advertising",
       "note": "Social advertising pixels"
     },
     {
+      "domain": "connect.facebook.net",
+      "category": "advertising",
+      "note": null
+    },
+    {
       "domain": "doubleclick.net",
+      "category": "advertising",
+      "note": null
+    },
+    {
+      "domain": "googleads.g.doubleclick.net",
       "category": "advertising",
       "note": null
     },
@@ -39,6 +54,11 @@
       "domain": "hotjar.com",
       "category": "fingerprinting",
       "note": "Session replay / behavior"
+    },
+    {
+      "domain": "static.hotjar.com",
+      "category": "fingerprinting",
+      "note": null
     },
     {
       "domain": "sentry.io",
@@ -56,7 +76,17 @@
       "note": null
     },
     {
+      "domain": "api.mixpanel.com",
+      "category": "analytics",
+      "note": null
+    },
+    {
       "domain": "segment.io",
+      "category": "analytics",
+      "note": null
+    },
+    {
+      "domain": "api.segment.io",
       "category": "analytics",
       "note": null
     },
@@ -66,9 +96,19 @@
       "note": null
     },
     {
+      "domain": "bam.nr-data.net",
+      "category": "telemetry",
+      "note": null
+    },
+    {
       "domain": "telemetry.microsoft.com",
       "category": "telemetry",
       "note": "OS / product telemetry endpoint class"
+    },
+    {
+      "domain": "vortex.data.microsoft.com",
+      "category": "telemetry",
+      "note": null
     },
     {
       "domain": "adservice.google.com",
@@ -76,9 +116,94 @@
       "note": null
     },
     {
+      "domain": "pagead2.googlesyndication.com",
+      "category": "advertising",
+      "note": null
+    },
+    {
       "domain": "pixel.facebook.com",
       "category": "advertising",
       "note": null
+    },
+    {
+      "domain": "analytics.tiktok.com",
+      "category": "analytics",
+      "note": null
+    },
+    {
+      "domain": "ads.linkedin.com",
+      "category": "advertising",
+      "note": null
+    },
+    {
+      "domain": "snap.licdn.com",
+      "category": "advertising",
+      "note": null
+    },
+    {
+      "domain": "bat.bing.com",
+      "category": "advertising",
+      "note": null
+    },
+    {
+      "domain": "clarity.ms",
+      "category": "fingerprinting",
+      "note": "Microsoft Clarity"
+    },
+    {
+      "domain": "www.clarity.ms",
+      "category": "fingerprinting",
+      "note": null
+    },
+    {
+      "domain": "mouseflow.com",
+      "category": "fingerprinting",
+      "note": null
+    },
+    {
+      "domain": "fullstory.com",
+      "category": "fingerprinting",
+      "note": null
+    },
+    {
+      "domain": "crazyegg.com",
+      "category": "analytics",
+      "note": null
+    },
+    {
+      "domain": "quantserve.com",
+      "category": "advertising",
+      "note": null
+    },
+    {
+      "domain": "adnxs.com",
+      "category": "advertising",
+      "note": null
+    },
+    {
+      "domain": "criteo.com",
+      "category": "advertising",
+      "note": null
+    },
+    {
+      "domain": "taboola.com",
+      "category": "advertising",
+      "note": null
+    },
+    {
+      "domain": "outbrain.com",
+      "category": "advertising",
+      "note": null
+    },
+    {
+      "domain": "stats.grafana.org",
+      "category": "telemetry",
+      "note": null
+    },
+    {
+      "domain": "browser-intake-intake.googleapis.com",
+      "category": "telemetry",
+      "note": "Chromium usage metrics"
     }
   ]
 }

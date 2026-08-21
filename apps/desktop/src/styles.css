@@ -647,6 +647,27 @@ footer span + span::before {
   color: var(--mint);
 }
 
+.hosts-preview {
+  max-height: 220px;
+  overflow: auto;
+  margin: 10px 0 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  background: #081410;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.7rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+.panel-error {
+  margin: 12px 0 0;
+  color: var(--amber);
+  font-size: 0.85rem;
+}
+
 .manifest-details {
   margin-top: 16px;
   color: var(--muted);

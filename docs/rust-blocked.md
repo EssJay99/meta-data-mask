@@ -22,10 +22,7 @@ npm run pack:companion
 
 Remaining release / operations blockers:
 
-- replace the public-only placeholder with a real production issuer public key
-  generated offline via `tools/license-keygen` (never invent/commit a private
-  key). Dual-key rotation is implemented via
-  `MDM_LICENSE_PREVIOUS_PUBLIC_KEY_*` + `MDM_LICENSE_PREVIOUS_VALID_UNTIL_UNIX`;
+- signed production blocklist verification (lab lists remain unsigned);
 - obtain published Chromium extension IDs and register native-host manifests;
 - code-sign/notarize macOS packages; produce signed Windows/Linux installers
   (runbooks: `docs/packaging.md`, `docs/release-signing.md`; scripts under
@@ -40,7 +37,13 @@ Remaining release / operations blockers:
 - Windows named-pipe OOP helper: cross-OS in-memory IPC tests +
   `windows-latest` CI job (`windows_named_pipe_hello_smoke`). Live WFP/WG stay
   gated off in CI; signing certs still absent for package→sign.
-- signed production blocklist verification;
-- audit any future privileged DNS/LAN apply helper. Current helper operations
-  inspect or plan only for DNS/LAN;
+- elevated hosts-file / system DNS apply for Tracker DNS (local UDP filter on
+  `127.0.0.1:5353` ships; system-wide still guided — see `docs/tracker-dns.md`);
 - retain guided/degraded states for native sensor APIs and data-broker tasks.
+
+Done for Tracker DNS foundation:
+
+- `crates/dns-filter` local sinkhole / forwarder with tests;
+- desktop Start/Stop local filter + hosts sinkhole plan;
+- Leak Guard resolver / hosts / local-filter inspection without third-party
+  IP phone-home.

@@ -21,15 +21,16 @@ communications.
 ```text
 apps/desktop/              Tauri desktop interface
 apps/browser-companion/    MV3 companion (Chromium-first)
-crates/blocklist/          Curated tracker DNS manifests + stub engine
+crates/blocklist/          Curated tracker DNS manifests + hosts sinkhole plans
+crates/dns-filter/         Local UDP DNS sinkhole / forwarder (Tracker DNS)
 crates/companion-protocol/ Strict native-messaging status protocol
 crates/core/               Threat catalog and privacy score engine
 crates/lan/                LAN Quiet guided status helpers
-crates/leaks/              Local leak / VPN-interface observations
+crates/leaks/              Local leak / resolver / VPN-interface observations
 crates/license/            Optional operator/lab signed-token tooling (not a product gate)
 crates/scrub/              File metadata inspection and removal
 crates/system-helper/      Authenticated helper protocol + Mask-managed VPN apply
-crates/vpn/                WireGuard client scaffolding (no live tunnel)
+crates/vpn/                WireGuard client scaffolding (no fake connected state)
 services/api/              Optional lab control-plane stubs (not required for the app)
 services/companion-host/   Browser native-messaging host
 services/system-helper/    Out-of-process elevated helper binary
@@ -39,6 +40,7 @@ docs/                      Threat model and architecture decisions
 ```
 
 See [Rust verification and pending native work](docs/rust-blocked.md).
+See [Tracker DNS](docs/tracker-dns.md) for local filter / hosts sinkhole behavior.
 See [Companion bridge](docs/companion-bridge.md) for extension status wiring.
 See [optional operator tokens](docs/licensing.md), [VPN lab](docs/vpn-lab.md),
 [no-logs policy](docs/no-logs.md), [out-of-process helper](docs/out-of-process-helper.md),

@@ -27,10 +27,18 @@ export async function runBrowserLeakChecks(): Promise<LeakReport> {
 
   findings.push({
     id: "dns",
-    title: "DNS leak check",
+    title: "DNS resolvers",
     severity: "unknown",
     detail:
-      "System DNS ownership will be verified once Tracker DNS / private DNS is managed by Mask.",
+      "Open the native Tauri app for local resolver inspection (scutil / resolv.conf / Windows DNS client).",
+  });
+
+  findings.push({
+    id: "local_filter",
+    title: "Local DNS filter",
+    severity: "unknown",
+    detail:
+      "Start Tracker DNS → local filter in the native app to sinkhole trackers on 127.0.0.1:5353.",
   });
 
   return {
