@@ -49,6 +49,10 @@ export type TrackerDnsStatus = {
   hostsPreviewLines?: number;
   hostsLiveGate?: boolean;
   hostsRequiresElevation?: boolean;
+  systemResolverOwned?: boolean;
+  resolverLiveGate?: boolean;
+  resolverRequiresElevation?: boolean;
+  filterReadyForSystem?: boolean;
 };
 
 export type HostsSinkholePlan = {
@@ -68,6 +72,32 @@ export type HostsSinkholeApplyResult = {
   requiresElevation: boolean;
   hostsPath: string;
   backupPath?: string | null;
+  detail: string;
+  lifecycle: string;
+  platform: string;
+};
+
+export type SystemResolverPlan = {
+  platform: string;
+  serviceOrIface: string;
+  currentServers: string[];
+  targetServer: string;
+  filterBindAddr: string;
+  filterReadyForSystem: boolean;
+  alreadyPointed: boolean;
+  guidedSteps: string[];
+  detail: string;
+  requiresElevation: boolean;
+  liveGateEnabled: boolean;
+  liveGateEnv: string;
+};
+
+export type SystemResolverApplyResult = {
+  applied: boolean;
+  systemResolverOwned: boolean;
+  requiresElevation: boolean;
+  serviceOrIface: string;
+  currentServers: string[];
   detail: string;
   lifecycle: string;
   platform: string;
@@ -134,6 +164,10 @@ export function getTrackerDnsStatus(enabled: boolean): TrackerDnsStatus {
         ]
       : [],
     hostsPreviewLines: manifest.entries.length * 2,
+    systemResolverOwned: false,
+    resolverLiveGate: false,
+    resolverRequiresElevation: true,
+    filterReadyForSystem: false,
   };
 }
 
@@ -256,6 +290,59 @@ export async function rollbackHostsSinkhole(
     );
   }
   return invoke<HostsSinkholeApplyResult>("tracker_dns_hosts_rollback", {
+    userConsent,
+  });
+}
+
+export async function fetchSystemResolverPlan(): Promise<SystemResolverPlan> {
+  const invoke = getInvoke();
+  if (!invoke) {
+    return {
+      platform: "preview",
+      serviceOrIface: "n/a",
+      currentServers: [],
+      targetServer: "127.0.0.1",
+      filterBindAddr: "127.0.0.1:5353",
+      filterReadyForSystem: false,
+      alreadyPointed: false,
+      guidedSteps: [
+        "Open the native app to plan OS DNS → 127.0.0.1 (port 53).",
+        "Filter must listen on 127.0.0.1:53 before system-wide ownership is claimed.",
+      ],
+      detail:
+        "Vite preview only. Native app plans/applies consented system resolver changes.",
+      requiresElevation: true,
+      liveGateEnabled: false,
+      liveGateEnv: "MDM_HELPER_ALLOW_LIVE_RESOLVER",
+    };
+  }
+  return invoke<SystemResolverPlan>("tracker_dns_resolver_plan");
+}
+
+export async function applySystemResolver(
+  userConsent: boolean,
+): Promise<SystemResolverApplyResult> {
+  const invoke = getInvoke();
+  if (!invoke) {
+    throw new Error(
+      "System resolver apply requires the native Tauri app and elevated helper.",
+    );
+  }
+  return invoke<SystemResolverApplyResult>("tracker_dns_resolver_apply", {
+    userConsent,
+  });
+}
+
+export async function rollbackSystemResolver(
+  userConsent: boolean,
+): Promise<SystemResolverApplyResult> {
+  const invoke = getInvoke();
+  if (!invoke) {
+    throw new Error(
+      "System resolver rollback requires the native Tauri app and elevated helper.",
+    );
+  }
+  return invoke<SystemResolverApplyResult>("tracker_dns_resolver_rollback", {
     userConsent,
   });
 }

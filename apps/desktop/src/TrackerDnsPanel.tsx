@@ -2,15 +2,20 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
   applyHostsSinkhole,
+  applySystemResolver,
   fetchHostsSinkholePlan,
+  fetchSystemResolverPlan,
   fetchTrackerDnsStatus,
   getEmbeddedManifest,
   lookupDomain,
   rollbackHostsSinkhole,
+  rollbackSystemResolver,
   startTrackerDnsFilter,
   stopTrackerDnsFilter,
   type HostsSinkholeApplyResult,
   type HostsSinkholePlan,
+  type SystemResolverApplyResult,
+  type SystemResolverPlan,
   type TrackerDnsStatus,
 } from "./lib/trackerDns";
 
@@ -21,6 +26,9 @@ type TrackerDnsPanelProps = {
 
 const HOSTS_CONSENT_SUMMARY =
   "I understand Mask will edit the system hosts file with a reversible, Marker-tagged Tracker DNS block, and that elevation plus MDM_HELPER_ALLOW_LIVE_HOSTS=1 are required for a live write.";
+
+const RESOLVER_CONSENT_SUMMARY =
+  "I understand Mask will point OS DNS at 127.0.0.1 (port 53) for the local filter, that the filter must already listen on :53, and that elevation plus MDM_HELPER_ALLOW_LIVE_RESOLVER=1 are required. This is reversible via rollback.";
 
 export function TrackerDnsPanel({ enabled, onStatus }: TrackerDnsPanelProps) {
   const manifest = useMemo(() => getEmbeddedManifest(), []);
@@ -34,6 +42,12 @@ export function TrackerDnsPanel({ enabled, onStatus }: TrackerDnsPanelProps) {
     null,
   );
   const [hostsConsent, setHostsConsent] = useState(false);
+  const [resolverPlan, setResolverPlan] = useState<SystemResolverPlan | null>(
+    null,
+  );
+  const [resolverResult, setResolverResult] =
+    useState<SystemResolverApplyResult | null>(null);
+  const [resolverConsent, setResolverConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const onStatusRef = useRef(onStatus);
@@ -81,6 +95,35 @@ export function TrackerDnsPanel({ enabled, onStatus }: TrackerDnsPanelProps) {
     }
   }
 
+  async function startFilterOn53() {
+    setBusy(true);
+    setError(null);
+    try {
+      if (status?.filter?.running) {
+        await stopTrackerDnsFilter();
+      }
+      const next = await startTrackerDnsFilter(true);
+      setStatus(next);
+      onStatusRef.current(
+        next.systemDnsOverride || next.filter?.running ? "protected" : "attention",
+      );
+      if (!next.filterReadyForSystem) {
+        setError(
+          next.filter?.detail ??
+            "Filter did not bind 127.0.0.1:53 — elevation required; system resolver apply will refuse ownership.",
+        );
+      }
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Could not start filter on port 53.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function stopFilter() {
     setBusy(true);
     setError(null);
@@ -107,6 +150,22 @@ export function TrackerDnsPanel({ enabled, onStatus }: TrackerDnsPanelProps) {
     } catch (cause) {
       setError(
         cause instanceof Error ? cause.message : "Could not build hosts plan.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function showResolverPlan() {
+    setBusy(true);
+    setError(null);
+    try {
+      setResolverPlan(await fetchSystemResolverPlan());
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Could not build system resolver plan.",
       );
     } finally {
       setBusy(false);
@@ -169,6 +228,68 @@ export function TrackerDnsPanel({ enabled, onStatus }: TrackerDnsPanelProps) {
     }
   }
 
+  async function applyResolver() {
+    if (!resolverConsent) {
+      setError("Confirm consent before applying system resolver changes.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await applySystemResolver(true);
+      setResolverResult(result);
+      const next = await fetchTrackerDnsStatus(enabled);
+      setStatus(next);
+      onStatusRef.current(
+        next.systemResolverOwned || next.systemDnsOverride || next.filter?.running
+          ? "protected"
+          : "attention",
+      );
+      if (!result.applied || !result.systemResolverOwned) {
+        setError(result.detail);
+      }
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Could not apply system resolver.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function rollbackResolver() {
+    if (!resolverConsent) {
+      setError("Confirm consent before rolling back system resolver changes.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await rollbackSystemResolver(true);
+      setResolverResult(result);
+      const next = await fetchTrackerDnsStatus(enabled);
+      setStatus(next);
+      onStatusRef.current(
+        next.systemResolverOwned || next.systemDnsOverride || next.filter?.running
+          ? "protected"
+          : "attention",
+      );
+      if (!result.applied) {
+        setError(result.detail);
+      }
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Could not roll back system resolver.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function runLookup() {
     if (!enabled) {
       return;
@@ -186,11 +307,13 @@ export function TrackerDnsPanel({ enabled, onStatus }: TrackerDnsPanelProps) {
           <h2 id="tracker-heading">Tracker DNS</h2>
         </div>
         <span className="local-only">
-          {status?.systemDnsOverride
-            ? "Hosts override active"
-            : filterRunning
-              ? "Local proxy active"
-              : "Local filter · guided system-wide"}
+          {status?.systemResolverOwned
+            ? "System resolver owned"
+            : status?.systemDnsOverride
+              ? "Hosts override active"
+              : filterRunning
+                ? "Local proxy active"
+                : "Local filter · guided system-wide"}
         </span>
       </div>
 
@@ -213,7 +336,11 @@ export function TrackerDnsPanel({ enabled, onStatus }: TrackerDnsPanelProps) {
         <StatusChip
           label="Engine"
           value={modeLabel(status?.mode ?? "guided")}
-          tone={filterRunning || status?.systemDnsOverride ? "ok" : "attention"}
+          tone={
+            filterRunning || status?.systemDnsOverride || status?.systemResolverOwned
+              ? "ok"
+              : "attention"
+          }
         />
         <StatusChip
           label="Filter"
@@ -227,9 +354,17 @@ export function TrackerDnsPanel({ enabled, onStatus }: TrackerDnsPanelProps) {
         <StatusChip
           label="System DNS"
           value={
-            status?.systemDnsOverride ? "hosts override on" : "pending / guided"
+            status?.systemResolverOwned
+              ? "resolver verified"
+              : status?.systemDnsOverride
+                ? "hosts override on"
+                : "pending / guided"
           }
-          tone={status?.systemDnsOverride ? "ok" : "attention"}
+          tone={
+            status?.systemResolverOwned || status?.systemDnsOverride
+              ? "ok"
+              : "attention"
+          }
         />
       </div>
 
@@ -266,9 +401,24 @@ export function TrackerDnsPanel({ enabled, onStatus }: TrackerDnsPanelProps) {
         <button
           className="secondary-action"
           disabled={!enabled || busy}
+          onClick={() => void startFilterOn53()}
+          title="Requires elevation to bind 127.0.0.1:53"
+        >
+          Start on :53
+        </button>
+        <button
+          className="secondary-action"
+          disabled={!enabled || busy}
           onClick={() => void showHostsPlan()}
         >
           Hosts sinkhole plan
+        </button>
+        <button
+          className="secondary-action"
+          disabled={!enabled || busy}
+          onClick={() => void showResolverPlan()}
+        >
+          System resolver plan
         </button>
       </div>
 
@@ -312,6 +462,59 @@ export function TrackerDnsPanel({ enabled, onStatus }: TrackerDnsPanelProps) {
             <p className="panel-empty">
               {hostsResult.applied ? "Applied: " : "Not applied: "}
               {hostsResult.detail}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
+      {resolverPlan ? (
+        <div className="hosts-consent">
+          <label className="consent-label">
+            <input
+              type="checkbox"
+              checked={resolverConsent}
+              disabled={!enabled || busy}
+              onChange={(event) => setResolverConsent(event.target.checked)}
+            />
+            <span>{RESOLVER_CONSENT_SUMMARY}</span>
+          </label>
+          <p className="panel-empty">
+            {resolverPlan.platform} · {resolverPlan.serviceOrIface} · target{" "}
+            {resolverPlan.targetServer} · filter {resolverPlan.filterBindAddr}
+            {resolverPlan.filterReadyForSystem
+              ? " · filter ready for system"
+              : " · filter not on :53"}
+            {resolverPlan.alreadyPointed ? " · already pointed" : ""}
+            {" · "}
+            {resolverPlan.liveGateEnabled
+              ? "live gate on"
+              : `live gate off (${resolverPlan.liveGateEnv}=1 required)`}
+            {resolverPlan.requiresElevation ? " · elevation required" : ""}
+          </p>
+          <div className="lookup-row">
+            <button
+              className="primary-action"
+              disabled={!enabled || busy || !resolverConsent}
+              onClick={() => void applyResolver()}
+            >
+              Apply system resolver
+            </button>
+            <button
+              className="secondary-action"
+              disabled={!enabled || busy || !resolverConsent}
+              onClick={() => void rollbackResolver()}
+            >
+              Rollback system resolver
+            </button>
+          </div>
+          {resolverResult ? (
+            <p className="panel-empty">
+              {resolverResult.systemResolverOwned
+                ? "Verified owned: "
+                : resolverResult.applied
+                  ? "Applied without ownership claim: "
+                  : "Not applied: "}
+              {resolverResult.detail}
             </p>
           ) : null}
         </div>

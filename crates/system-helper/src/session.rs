@@ -3,8 +3,9 @@ use crate::hosts::{self, HostsApplyOutcome};
 use crate::plan_operation;
 use crate::protocol::{
     ConsentReceipt, HelperError, HelperOperation, HelperRequest, HelperResponse, HostsPayload,
-    TunnelPayload, SESSION_TOKEN_BYTES,
+    ResolverPayload, TunnelPayload, SESSION_TOKEN_BYTES,
 };
+use crate::resolver::{self, PlatformResolverBackend, ResolverApplyOutcome};
 use crate::tunnel_state::{TunnelLifecycle, TunnelSnapshot};
 use crate::validate_request;
 
@@ -48,6 +49,7 @@ impl<B: TunnelBackend> HelperSession<B> {
             | HelperOperation::PlanKillSwitch
             | HelperOperation::InspectTunnelState => Ok(self.plan_response(request.operation)),
             HelperOperation::PlanDnsSinkhole => self.plan_hosts(request.hosts.as_ref()),
+            HelperOperation::PlanSystemResolver => self.plan_resolver(request.resolver.as_ref()),
             HelperOperation::PlanTunnelBringUp => self.plan_tunnel(request.tunnel.as_ref()),
             HelperOperation::ApplyTunnelBringUp => {
                 self.require_consent(&request, HelperOperation::ApplyTunnelBringUp)?;
@@ -76,6 +78,14 @@ impl<B: TunnelBackend> HelperSession<B> {
             HelperOperation::RollbackHostsSinkhole => {
                 self.require_consent(&request, HelperOperation::RollbackHostsSinkhole)?;
                 self.rollback_hosts()
+            }
+            HelperOperation::ApplySystemResolver => {
+                self.require_consent(&request, HelperOperation::ApplySystemResolver)?;
+                self.apply_resolver(request.resolver.as_ref())
+            }
+            HelperOperation::RollbackSystemResolver => {
+                self.require_consent(&request, HelperOperation::RollbackSystemResolver)?;
+                self.rollback_resolver()
             }
         }
     }
@@ -150,6 +160,86 @@ impl<B: TunnelBackend> HelperSession<B> {
             kill_switch_active: self.snapshot.kill_switch_active(),
             claims_connected: self.snapshot.claims_connected(),
             lifecycle: self.snapshot.label().to_owned(),
+            detail: outcome.detail,
+            platform: self.backend.platform_name().to_owned(),
+        }
+    }
+
+    fn plan_resolver(
+        &self,
+        payload: Option<&ResolverPayload>,
+    ) -> Result<HelperResponse, HelperError> {
+        let elevated = self.backend.elevation_available();
+        let platform = PlatformResolverBackend;
+        let detail = if let Some(payload) = payload {
+            let plan = resolver::plan_system_resolver(payload, elevated, &platform)?;
+            plan.detail
+        } else {
+            format!(
+                "{} elevated={} live_gate={}.",
+                plan_operation(HelperOperation::PlanSystemResolver).summary,
+                elevated,
+                resolver::live_resolver_allowed()
+            )
+        };
+        Ok(HelperResponse {
+            operation: HelperOperation::PlanSystemResolver,
+            applied: false,
+            requires_elevation: true,
+            reversible: true,
+            tunnel_up: self.snapshot.tunnel_up(),
+            kill_switch_active: self.snapshot.kill_switch_active(),
+            claims_connected: self.snapshot.claims_connected(),
+            lifecycle: self.snapshot.label().to_owned(),
+            detail,
+            platform: self.backend.platform_name().to_owned(),
+        })
+    }
+
+    fn apply_resolver(
+        &self,
+        payload: Option<&ResolverPayload>,
+    ) -> Result<HelperResponse, HelperError> {
+        let payload = payload.ok_or(HelperError::MissingResolverPayload)?;
+        let platform = PlatformResolverBackend;
+        let outcome = resolver::apply_system_resolver(
+            payload,
+            self.backend.elevation_available(),
+            &platform,
+            None,
+        )?;
+        Ok(self.resolver_outcome_response(HelperOperation::ApplySystemResolver, outcome))
+    }
+
+    fn rollback_resolver(&self) -> Result<HelperResponse, HelperError> {
+        let platform = PlatformResolverBackend;
+        let outcome = resolver::rollback_system_resolver(
+            self.backend.elevation_available(),
+            &platform,
+            None,
+        )?;
+        Ok(self.resolver_outcome_response(HelperOperation::RollbackSystemResolver, outcome))
+    }
+
+    fn resolver_outcome_response(
+        &self,
+        operation: HelperOperation,
+        outcome: ResolverApplyOutcome,
+    ) -> HelperResponse {
+        HelperResponse {
+            operation,
+            applied: outcome.applied,
+            requires_elevation: outcome.requires_elevation,
+            reversible: true,
+            tunnel_up: self.snapshot.tunnel_up(),
+            kill_switch_active: self.snapshot.kill_switch_active(),
+            // Never overload tunnel claims_connected for DNS ownership.
+            claims_connected: false,
+            lifecycle: if outcome.system_resolver_owned {
+                "system_resolver_owned".to_owned()
+            } else {
+                self.snapshot.label().to_owned()
+            },
             detail: outcome.detail,
             platform: self.backend.platform_name().to_owned(),
         }

@@ -37,6 +37,7 @@ pub fn observe_tunnel_drop<B: TunnelBackend>(
         }),
         tunnel: None,
         hosts: None,
+        resolver: None,
     })?;
     Ok(Some(response))
 }
@@ -140,6 +141,7 @@ mod tests {
                 consent: None,
                 tunnel: Some(payload.clone()),
                 hosts: None,
+                resolver: None,
             })
             .expect("plan");
         session
@@ -155,6 +157,7 @@ mod tests {
                 }),
                 tunnel: Some(payload.clone()),
                 hosts: None,
+                resolver: None,
             })
             .expect("apply");
         session
@@ -169,6 +172,7 @@ mod tests {
                 }),
                 tunnel: Some(payload),
                 hosts: None,
+                resolver: None,
             })
             .expect("ks");
 
@@ -194,6 +198,7 @@ mod tests {
                 consent: None,
                 tunnel: Some(payload.clone()),
                 hosts: None,
+                resolver: None,
             })
             .expect("plan");
         session
@@ -209,6 +214,7 @@ mod tests {
                 }),
                 tunnel: Some(payload),
                 hosts: None,
+                resolver: None,
             })
             .expect("apply");
         assert!(observe_tunnel_drop(&mut session, false)

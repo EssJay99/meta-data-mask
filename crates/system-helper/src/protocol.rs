@@ -23,6 +23,12 @@ pub enum HelperOperation {
     ApplyHostsSinkhole,
     /// Remove Mask-managed hosts sinkhole block.
     RollbackHostsSinkhole,
+    /// Plan pointing OS DNS at Mask local filter (port 53 honesty).
+    PlanSystemResolver,
+    /// Consented elevated OS DNS → 127.0.0.1 apply.
+    ApplySystemResolver,
+    /// Restore previous OS DNS from Mask resolver state.
+    RollbackSystemResolver,
 }
 
 impl HelperOperation {
@@ -37,6 +43,8 @@ impl HelperOperation {
                 | Self::AcknowledgeTunnelDrop
                 | Self::ApplyHostsSinkhole
                 | Self::RollbackHostsSinkhole
+                | Self::ApplySystemResolver
+                | Self::RollbackSystemResolver
         )
     }
 }
@@ -73,6 +81,15 @@ pub struct HostsPayload {
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct ResolverPayload {
+    /// Must be `127.0.0.1` — OS DNS APIs configure addresses on port 53.
+    pub dns_server: String,
+    /// Actual local filter bind (e.g. `127.0.0.1:5353` or `127.0.0.1:53`).
+    pub filter_bind_addr: String,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct HelperRequest {
     pub protocol_version: u8,
     pub session_token: [u8; SESSION_TOKEN_BYTES],
@@ -83,6 +100,8 @@ pub struct HelperRequest {
     pub tunnel: Option<TunnelPayload>,
     #[serde(default)]
     pub hosts: Option<HostsPayload>,
+    #[serde(default)]
+    pub resolver: Option<ResolverPayload>,
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -131,6 +150,10 @@ pub enum HelperError {
     InvalidHostsPayload(&'static str),
     #[error("hosts payload is required for this operation")]
     MissingHostsPayload,
+    #[error("invalid resolver payload: {0}")]
+    InvalidResolverPayload(&'static str),
+    #[error("resolver payload is required for this operation")]
+    MissingResolverPayload,
     #[error("helper elevation is required")]
     ElevationRequired,
     #[error("operation is unavailable on this platform: {0}")]

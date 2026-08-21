@@ -4,13 +4,15 @@ use metadata_mask_blocklist::{
     default_lab_engine, hosts_contains_mask_block, DnsEngineMode, HOSTS_BEGIN_MARKER,
 };
 use metadata_mask_dns_filter::{
-    DnsFilterConfig, DnsFilterHandle, DnsFilterRuntimeStatus, DEFAULT_FILTER_ADDR, DEFAULT_UPSTREAM,
+    DnsFilterConfig, DnsFilterHandle, DnsFilterRuntimeStatus, DEFAULT_FILTER_ADDR,
+    DEFAULT_UPSTREAM, SYSTEM_DNS_ADDR,
 };
 use metadata_mask_leaks::LocalFilterHint;
 use metadata_mask_system_helper::{
-    default_hosts_path, live_hosts_allowed, plan_hosts_sinkhole, process_looks_elevated,
-    ConsentReceipt, HelperOperation, HelperRequest, HostsPayload, HELPER_PROTOCOL_VERSION,
-    LIVE_HOSTS_ENV,
+    default_hosts_path, filter_ready_for_system_dns, live_hosts_allowed, live_resolver_allowed,
+    plan_hosts_sinkhole, plan_system_resolver, process_looks_elevated, ConsentReceipt,
+    HelperOperation, HelperRequest, HostsPayload, PlatformResolverBackend, ResolverPayload,
+    HELPER_PROTOCOL_VERSION, LIVE_HOSTS_ENV, LIVE_RESOLVER_ENV,
 };
 use serde::Serialize;
 
@@ -34,6 +36,10 @@ pub struct TrackerDnsUiStatus {
     pub hosts_preview_lines: u32,
     pub hosts_live_gate: bool,
     pub hosts_requires_elevation: bool,
+    pub system_resolver_owned: bool,
+    pub resolver_live_gate: bool,
+    pub resolver_requires_elevation: bool,
+    pub filter_ready_for_system: bool,
 }
 
 #[derive(Serialize)]
@@ -62,6 +68,36 @@ pub struct HostsSinkholeApplyDto {
     pub platform: String,
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SystemResolverPlanDto {
+    pub platform: String,
+    pub service_or_iface: String,
+    pub current_servers: Vec<String>,
+    pub target_server: String,
+    pub filter_bind_addr: String,
+    pub filter_ready_for_system: bool,
+    pub already_pointed: bool,
+    pub guided_steps: Vec<String>,
+    pub detail: String,
+    pub requires_elevation: bool,
+    pub live_gate_enabled: bool,
+    pub live_gate_env: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SystemResolverApplyDto {
+    pub applied: bool,
+    pub system_resolver_owned: bool,
+    pub requires_elevation: bool,
+    pub service_or_iface: String,
+    pub current_servers: Vec<String>,
+    pub detail: String,
+    pub lifecycle: String,
+    pub platform: String,
+}
+
 fn mode_label(mode: DnsEngineMode) -> String {
     match mode {
         DnsEngineMode::Stub => "stub".to_owned(),
@@ -71,25 +107,61 @@ fn mode_label(mode: DnsEngineMode) -> String {
     }
 }
 
-fn guided_steps(bind: &str) -> Vec<String> {
-    vec![
+fn guided_steps(bind: &str, filter_ready: bool) -> Vec<String> {
+    let mut steps = vec![
         format!(
-            "Local filter is listening on {bind}. Apps that use this resolver get tracker sinkholing now."
+            "Local filter is listening on {bind}. Apps that use this resolver get tracker sinkholing now (local_proxy)."
         ),
-        "For system-wide coverage: consent to the elevated hosts-file apply (Mask-marked, reversible), or set OS DNS manually to the filter address."
-            .to_owned(),
-        "Browsers with their own DoH (Firefox/Chrome secure DNS) can bypass local filters — disable browser DoH or use the companion."
+        "System-wide OS DNS uses port 53 only. Start the filter with prefer_system_port (elevated) before Apply system resolver."
             .to_owned(),
         format!(
-            "Hosts-file sinkhole is reversible and marked with '{HOSTS_BEGIN_MARKER}'. Live apply also needs {LIVE_HOSTS_ENV}=1 on the helper."
+            "Consented system resolver apply needs elevation + {LIVE_RESOLVER_ENV}=1. Hosts sinkhole is a separate reversible path ({LIVE_HOSTS_ENV}=1)."
         ),
-    ]
+        "Browsers with their own DoH can bypass OS DNS — disable secure DNS or use the companion."
+            .to_owned(),
+        format!("Hosts-file sinkhole is reversible and marked with '{HOSTS_BEGIN_MARKER}'."),
+    ];
+    if !filter_ready {
+        steps.insert(
+            1,
+            format!(
+                "Honesty: filter is on {bind}, not {SYSTEM_DNS_ADDR}. Mask will not claim system DNS ownership until the filter binds :53."
+            ),
+        );
+    }
+    steps
 }
 
 fn hosts_file_has_mask_block() -> bool {
     std::fs::read_to_string(default_hosts_path())
         .map(|contents| hosts_contains_mask_block(&contents))
         .unwrap_or(false)
+}
+
+fn current_filter_bind() -> String {
+    let guard = FILTER
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    guard
+        .as_ref()
+        .and_then(|handle| handle.status().bind_addr)
+        .unwrap_or_else(|| DEFAULT_FILTER_ADDR.to_owned())
+}
+
+fn resolver_payload_for_filter() -> ResolverPayload {
+    ResolverPayload {
+        dns_server: "127.0.0.1".to_owned(),
+        filter_bind_addr: current_filter_bind(),
+    }
+}
+
+fn inspect_system_resolver_owned() -> bool {
+    let payload = resolver_payload_for_filter();
+    let elevated = process_looks_elevated();
+    match plan_system_resolver(&payload, elevated, &PlatformResolverBackend) {
+        Ok(plan) => plan.already_pointed && plan.filter_ready_for_system,
+        Err(_) => false,
+    }
 }
 
 fn ui_status(enabled: bool) -> TrackerDnsUiStatus {
@@ -102,25 +174,31 @@ fn ui_status(enabled: bool) -> TrackerDnsUiStatus {
         .as_ref()
         .map(|status| status.running)
         .unwrap_or(false);
-    let system_override = hosts_file_has_mask_block();
+    let hosts_override = hosts_file_has_mask_block();
+    drop(guard);
+    let system_resolver_owned = inspect_system_resolver_owned();
+    let system_override = hosts_override || system_resolver_owned;
     let elevated = process_looks_elevated();
+    let bind = filter_status
+        .as_ref()
+        .and_then(|status| status.bind_addr.clone())
+        .unwrap_or_else(|| DEFAULT_FILTER_ADDR.to_owned());
+    let filter_ready = filter_ready_for_system_dns(&bind);
 
     let mode = if !enabled {
         DnsEngineMode::Guided
-    } else if system_override {
+    } else if system_resolver_owned {
         DnsEngineMode::SystemPending
     } else if running {
         DnsEngineMode::LocalProxy
+    } else if hosts_override {
+        DnsEngineMode::SystemPending
     } else {
         DnsEngineMode::Stub
     };
 
     let detail = filter_status.as_ref().map(|status| status.detail.clone());
     let base = engine.status_with_mode(enabled, mode, system_override, detail);
-    let bind = filter_status
-        .as_ref()
-        .and_then(|status| status.bind_addr.clone())
-        .unwrap_or_else(|| DEFAULT_FILTER_ADDR.to_owned());
 
     TrackerDnsUiStatus {
         enabled: base.enabled,
@@ -133,13 +211,17 @@ fn ui_status(enabled: bool) -> TrackerDnsUiStatus {
         detail: base.detail,
         filter: filter_status,
         guided_steps: if enabled {
-            guided_steps(&bind)
+            guided_steps(&bind, filter_ready)
         } else {
             Vec::new()
         },
         hosts_preview_lines: engine.hosts_sinkhole_domains().len() as u32 * 2,
         hosts_live_gate: live_hosts_allowed(),
         hosts_requires_elevation: !elevated,
+        system_resolver_owned,
+        resolver_live_gate: live_resolver_allowed(),
+        resolver_requires_elevation: !elevated,
+        filter_ready_for_system: filter_ready,
     }
 }
 
@@ -238,6 +320,7 @@ pub fn tracker_dns_hosts_apply(user_consent: bool) -> Result<HostsSinkholeApplyD
         }),
         tunnel: None,
         hosts: Some(HostsPayload { block }),
+        resolver: None,
     })?;
     Ok(HostsSinkholeApplyDto {
         applied: response.applied,
@@ -274,6 +357,7 @@ pub fn tracker_dns_hosts_rollback(user_consent: bool) -> Result<HostsSinkholeApp
         }),
         tunnel: None,
         hosts: None,
+        resolver: None,
     })?;
     Ok(HostsSinkholeApplyDto {
         applied: response.applied,
@@ -281,6 +365,103 @@ pub fn tracker_dns_hosts_rollback(user_consent: bool) -> Result<HostsSinkholeApp
         requires_elevation: response.requires_elevation,
         hosts_path: default_hosts_path().display().to_string(),
         backup_path: None,
+        detail: response.detail,
+        lifecycle: response.lifecycle,
+        platform: response.platform,
+    })
+}
+
+#[tauri::command]
+pub fn tracker_dns_resolver_plan() -> Result<SystemResolverPlanDto, String> {
+    let payload = resolver_payload_for_filter();
+    let elevated = process_looks_elevated();
+    let plan = plan_system_resolver(&payload, elevated, &PlatformResolverBackend)
+        .map_err(|error| error.to_string())?;
+    Ok(SystemResolverPlanDto {
+        platform: plan.platform,
+        service_or_iface: plan.service_or_iface,
+        current_servers: plan.current_servers,
+        target_server: plan.target_server,
+        filter_bind_addr: plan.filter_bind_addr,
+        filter_ready_for_system: plan.filter_ready_for_system,
+        already_pointed: plan.already_pointed,
+        guided_steps: plan.guided_steps,
+        detail: plan.detail,
+        requires_elevation: plan.requires_elevation,
+        live_gate_enabled: plan.live_gate_enabled,
+        live_gate_env: LIVE_RESOLVER_ENV.to_owned(),
+    })
+}
+
+#[tauri::command]
+pub fn tracker_dns_resolver_apply(user_consent: bool) -> Result<SystemResolverApplyDto, String> {
+    if !user_consent {
+        return Err(
+            "Explicit consent is required before changing OS DNS to Mask's local filter."
+                .to_owned(),
+        );
+    }
+    let payload = resolver_payload_for_filter();
+    let summary = format!(
+        "Point OS DNS at 127.0.0.1 (port 53) for Mask local filter (current bind {}). Requires elevation, filter on :53, and {LIVE_RESOLVER_ENV}=1.",
+        payload.filter_bind_addr
+    );
+    vpn_state::ensure_session();
+    let response = vpn_state::dispatch(HelperRequest {
+        protocol_version: HELPER_PROTOCOL_VERSION,
+        session_token: vpn_state::current_token(),
+        operation: HelperOperation::ApplySystemResolver,
+        consent: Some(ConsentReceipt {
+            operation: HelperOperation::ApplySystemResolver,
+            user_confirmed: true,
+            summary_acknowledged: summary,
+        }),
+        tunnel: None,
+        hosts: None,
+        resolver: Some(payload),
+    })?;
+    Ok(SystemResolverApplyDto {
+        applied: response.applied,
+        system_resolver_owned: response.lifecycle == "system_resolver_owned",
+        requires_elevation: response.requires_elevation,
+        service_or_iface: String::new(),
+        current_servers: Vec::new(),
+        detail: response.detail,
+        lifecycle: response.lifecycle,
+        platform: response.platform,
+    })
+}
+
+#[tauri::command]
+pub fn tracker_dns_resolver_rollback(user_consent: bool) -> Result<SystemResolverApplyDto, String> {
+    if !user_consent {
+        return Err(
+            "Explicit consent is required before restoring previous OS DNS settings.".to_owned(),
+        );
+    }
+    let summary = format!(
+        "Rollback Mask system resolver override. Requires elevation and {LIVE_RESOLVER_ENV}=1."
+    );
+    vpn_state::ensure_session();
+    let response = vpn_state::dispatch(HelperRequest {
+        protocol_version: HELPER_PROTOCOL_VERSION,
+        session_token: vpn_state::current_token(),
+        operation: HelperOperation::RollbackSystemResolver,
+        consent: Some(ConsentReceipt {
+            operation: HelperOperation::RollbackSystemResolver,
+            user_confirmed: true,
+            summary_acknowledged: summary,
+        }),
+        tunnel: None,
+        hosts: None,
+        resolver: None,
+    })?;
+    Ok(SystemResolverApplyDto {
+        applied: response.applied,
+        system_resolver_owned: response.lifecycle == "system_resolver_owned",
+        requires_elevation: response.requires_elevation,
+        service_or_iface: String::new(),
+        current_servers: Vec::new(),
         detail: response.detail,
         lifecycle: response.lifecycle,
         platform: response.platform,

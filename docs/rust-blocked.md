@@ -38,13 +38,16 @@ Remaining release / operations blockers:
   `windows-latest` CI job (`windows_named_pipe_hello_smoke`). Live WFP/WG stay
   gated off in CI; signing certs still absent for package→sign.
 - elevated hosts-file / system DNS apply for Tracker DNS ships behind consent +
-  `MDM_HELPER_ALLOW_LIVE_HOSTS=1` (local UDP filter on `127.0.0.1:5353` still the
-  default non-elevated path — see `docs/tracker-dns.md`);
+  live gates (`MDM_HELPER_ALLOW_LIVE_HOSTS` / `MDM_HELPER_ALLOW_LIVE_RESOLVER`);
+  local UDP filter default remains `127.0.0.1:5353` — system ownership requires
+  `:53` + verified OS DNS re-read (see `docs/tracker-dns.md`);
 - retain guided/degraded states for native sensor APIs and data-broker tasks.
 
 Done for Tracker DNS foundation:
 
 - `crates/dns-filter` local sinkhole / forwarder with tests;
 - desktop Start/Stop local filter + consented hosts sinkhole plan/apply/rollback;
+- consented system-resolver plan/apply/rollback (macOS networksetup / Linux nmcli /
+  Windows DnsClient) with honesty gates;
 - Leak Guard resolver / hosts / local-filter inspection without third-party
   IP phone-home.

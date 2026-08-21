@@ -29,6 +29,23 @@ Browsers with their own DoH/DoT can bypass any local DNS filter. Disable
 browser “secure DNS” or use the browser companion for tracker blocking at the
 HTTP layer.
 
+## System resolver → local filter (reversible)
+
+OS DNS APIs (`networksetup` / `nmcli` / `Set-DnsClientServerAddress`) configure
+**IP addresses on port 53**. A filter on `127.0.0.1:5353` is **local_proxy only**
+and is never claimed as system-wide ownership.
+
+Live apply points the primary interface at `127.0.0.1` and requires:
+
+1. Explicit UI consent
+2. Local filter already bound to `127.0.0.1:53` (Start on :53 / elevated)
+3. Helper elevation
+4. `MDM_HELPER_ALLOW_LIVE_RESOLVER=1`
+
+After apply, Mask **re-reads** OS DNS and only sets `system_resolver_owned` when
+loopback is verified. Failed verify triggers best-effort restore. Rollback uses a
+Mask state file of the previous servers (or DHCP reset).
+
 ## Hosts sinkhole (reversible)
 
 The blocklist engine can render a hosts-file block marked with:

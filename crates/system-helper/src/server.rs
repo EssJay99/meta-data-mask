@@ -222,6 +222,7 @@ mod tests {
                     consent: None,
                     tunnel: None,
                     hosts: None,
+                    resolver: None,
                 },
             },
         )
@@ -260,6 +261,7 @@ mod tests {
                     consent: None,
                     tunnel: None,
                     hosts: None,
+                    resolver: None,
                 },
             },
         )
@@ -276,6 +278,7 @@ mod tests {
                     consent: None,
                     tunnel: None,
                     hosts: None,
+                    resolver: None,
                 },
             },
         )

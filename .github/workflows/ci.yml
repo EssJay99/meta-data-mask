@@ -68,6 +68,7 @@ jobs:
           "MDM_HELPER_ALLOW_LIVE_NFT=0" >> $env:GITHUB_ENV
           "MDM_HELPER_ALLOW_LIVE_SERVICE=0" >> $env:GITHUB_ENV
           "MDM_HELPER_ALLOW_LIVE_HOSTS=0" >> $env:GITHUB_ENV
+          "MDM_HELPER_ALLOW_LIVE_RESOLVER=0" >> $env:GITHUB_ENV
       - name: Fmt check (Windows)
         run: cargo fmt --all --check
       - name: Clippy helper crates

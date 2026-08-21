@@ -9,6 +9,7 @@ mod bootstrap;
 mod hosts;
 mod ipc;
 mod protocol;
+mod resolver;
 mod server;
 mod session;
 mod tunnel_state;
@@ -46,7 +47,12 @@ pub use ipc::{
 };
 pub use protocol::{
     ConsentReceipt, HelperError, HelperOperation, HelperRequest, HelperResponse, HostsPayload,
-    TunnelPayload, HELPER_PROTOCOL_VERSION, SESSION_TOKEN_BYTES,
+    ResolverPayload, TunnelPayload, HELPER_PROTOCOL_VERSION, SESSION_TOKEN_BYTES,
+};
+pub use resolver::{
+    apply_system_resolver, filter_ready_for_system_dns, live_resolver_allowed,
+    plan_system_resolver, rollback_system_resolver, MemoryResolverBackend, PlatformResolverBackend,
+    ResolverApplyOutcome, ResolverBackend, ResolverPlan, LIVE_RESOLVER_ENV, RESOLVER_STATE_ENV,
 };
 pub use server::{handle_ipc_client, HelperServerState};
 pub use session::HelperSession;
@@ -88,6 +94,15 @@ pub fn plan_operation(operation: HelperOperation) -> ChangePlan {
                 "Prepare a reversible Mask-marked hosts DNS sinkhole plan; user consent still required before apply."
                     .to_owned(),
         },
+        Op::PlanSystemResolver => ChangePlan {
+            operation: Op::PlanSystemResolver,
+            requires_elevation: true,
+            reversible: true,
+            applies_changes: false,
+            summary:
+                "Prepare OS DNS → 127.0.0.1 (port 53) plan for Mask local filter; consent still required. Filter must listen on :53 for system-wide ownership."
+                    .to_owned(),
+        },
         Op::PlanLanQuiet => ChangePlan {
             operation: Op::PlanLanQuiet,
             requires_elevation: true,
@@ -125,7 +140,9 @@ pub fn plan_operation(operation: HelperOperation) -> ChangePlan {
         | Op::DisableKillSwitch
         | Op::AcknowledgeTunnelDrop
         | Op::ApplyHostsSinkhole
-        | Op::RollbackHostsSinkhole => ChangePlan {
+        | Op::RollbackHostsSinkhole
+        | Op::ApplySystemResolver
+        | Op::RollbackSystemResolver => ChangePlan {
             operation,
             requires_elevation: true,
             reversible: true,
@@ -173,6 +190,7 @@ mod tests {
             consent: None,
             tunnel: None,
             hosts: None,
+            resolver: None,
         };
         assert_eq!(
             validate_request(&request, &[2_u8; 32]),
@@ -190,6 +208,7 @@ mod tests {
             HelperOperation::PlanTunnelBringUp,
             HelperOperation::PlanKillSwitch,
             HelperOperation::InspectTunnelState,
+            HelperOperation::PlanSystemResolver,
         ] {
             let plan = plan_operation(operation);
             assert!(!plan.applies_changes);
@@ -207,6 +226,9 @@ mod tests {
         assert!(HelperOperation::AcknowledgeTunnelDrop.mutates_system());
         assert!(HelperOperation::ApplyHostsSinkhole.mutates_system());
         assert!(HelperOperation::RollbackHostsSinkhole.mutates_system());
+        assert!(HelperOperation::ApplySystemResolver.mutates_system());
+        assert!(HelperOperation::RollbackSystemResolver.mutates_system());
+        assert!(!HelperOperation::PlanSystemResolver.mutates_system());
     }
 
     #[test]
@@ -223,6 +245,7 @@ mod tests {
                 consent: None,
                 tunnel: Some(payload.clone()),
                 hosts: None,
+                resolver: None,
             })
             .expect("plan");
         assert!(!planned.applied);
@@ -235,6 +258,7 @@ mod tests {
             consent: None,
             tunnel: Some(payload.clone()),
             hosts: None,
+            resolver: None,
         });
         assert_eq!(denied, Err(HelperError::ConsentRequired));
 
@@ -251,6 +275,7 @@ mod tests {
                 }),
                 tunnel: Some(payload.clone()),
                 hosts: None,
+                resolver: None,
             })
             .expect("apply tunnel");
         assert!(applied.applied);
@@ -274,6 +299,7 @@ mod tests {
                 }),
                 tunnel: Some(payload.clone()),
                 hosts: None,
+                resolver: None,
             })
             .expect("apply kill switch");
         assert!(ks.applied);
@@ -291,6 +317,7 @@ mod tests {
                 }),
                 tunnel: Some(payload.clone()),
                 hosts: None,
+                resolver: None,
             })
             .expect("fail closed");
         assert!(drop.kill_switch_active);
@@ -316,6 +343,7 @@ mod tests {
             }),
             tunnel: Some(payload),
             hosts: None,
+            resolver: None,
         });
         assert_eq!(err, Err(HelperError::NotMaskManaged));
     }
@@ -333,6 +361,7 @@ mod tests {
                 consent: None,
                 tunnel: Some(payload.clone()),
                 hosts: None,
+                resolver: None,
             })
             .expect("plan");
         let outcome = session
@@ -348,6 +377,7 @@ mod tests {
                 }),
                 tunnel: Some(payload),
                 hosts: None,
+                resolver: None,
             })
             .expect("apply attempted");
         assert!(!outcome.claims_connected);

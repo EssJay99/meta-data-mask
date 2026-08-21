@@ -297,6 +297,7 @@ pub(crate) fn plan_vpn_connection(app: AppHandle) -> Result<ConnectionPlanDto, S
             consent: None,
             tunnel: Some(payload_from_profile(&profile)),
             hosts: None,
+            resolver: None,
         })?;
     }
     let mut dto = plan_dto(plan, &status);
@@ -337,6 +338,7 @@ pub(crate) fn apply_vpn_connection(
         }),
         tunnel: Some(payload_from_profile(&profile)),
         hosts: None,
+        resolver: None,
     })?;
     let mut dto = apply_dto(response);
     let report = inspect_local_network();
@@ -361,6 +363,7 @@ pub(crate) fn apply_vpn_connection(
             }),
             tunnel: Some(payload_from_profile(&profile)),
             hosts: None,
+            resolver: None,
         }) {
             Ok(ks) => {
                 dto.kill_switch_active = ks.kill_switch_active;
@@ -404,6 +407,7 @@ pub(crate) fn teardown_vpn_connection(
         }),
         tunnel: profile.as_ref().map(payload_from_profile),
         hosts: None,
+        resolver: None,
     })?;
     Ok(apply_dto(response))
 }
@@ -423,6 +427,7 @@ pub(crate) fn acknowledge_vpn_tunnel_drop(app: AppHandle) -> Result<HelperApplyD
         }),
         tunnel: profile.as_ref().map(payload_from_profile),
         hosts: None,
+        resolver: None,
     })?;
     Ok(apply_dto(response))
 }
@@ -460,6 +465,7 @@ fn run_drop_watcher(interface_up: bool) -> Result<(), String> {
                 }),
                 tunnel: None,
                 hosts: None,
+                resolver: None,
             })?;
         }
         return Ok(());
@@ -580,6 +586,7 @@ fn helper_snapshot() -> Option<HelperResponse> {
                 consent: None,
                 tunnel: None,
                 hosts: None,
+                resolver: None,
             }) {
                 return Some(response);
             }

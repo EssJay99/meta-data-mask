@@ -33,6 +33,7 @@ pub struct HelperInstallStatus {
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
+#[allow(clippy::large_enum_variant)]
 pub enum IpcEnvelope {
     Request { request: HelperRequest },
     Response { response: HelperResponse },
@@ -373,6 +374,7 @@ mod tests {
             consent: None,
             tunnel: None,
             hosts: None,
+            resolver: None,
         };
         let bytes = serde_json::to_vec(&IpcEnvelope::Request { request }).expect("json");
         let text = String::from_utf8(bytes).expect("utf8");
