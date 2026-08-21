@@ -16,6 +16,7 @@ members = [
   "services/companion-host",
   "services/system-helper",
   "tools/license-keygen",
+  "tools/blocklist-sign",
 ]
 
 [workspace.package]

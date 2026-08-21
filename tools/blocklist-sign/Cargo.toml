@@ -1,0 +1,19 @@
+[package]
+name = "metadata-mask-blocklist-sign"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[[bin]]
+name = "metadata-mask-blocklist-sign"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+ed25519-dalek = { workspace = true, features = ["rand_core"] }
+getrandom = "0.2"
+metadata-mask-blocklist = { path = "../../crates/blocklist", features = ["issuance"] }
+rand_core = { version = "0.6", features = ["getrandom"] }
+serde_json.workspace = true

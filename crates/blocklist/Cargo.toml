@@ -6,6 +6,14 @@ license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+base64.workspace = true
+ed25519-dalek = { workspace = true, features = ["rand_core"] }
 serde.workspace = true
 serde_json.workspace = true
+sha2 = "0.10"
 thiserror.workspace = true
+
+[features]
+default = []
+# Signing helpers for offline tooling only. Desktop must never enable this.
+issuance = []

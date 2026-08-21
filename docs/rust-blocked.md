@@ -22,7 +22,10 @@ npm run pack:companion
 
 Remaining release / operations blockers:
 
-- signed production blocklist verification (lab lists remain unsigned);
+- signed production blocklist verification is implemented (Ed25519 + offline
+  `metadata-mask-blocklist-sign`); lab embeds may remain unsigned with honest
+  `signature_verified: false` — publish a production key + signed manifest when
+  ready (see `docs/blocklist-signing.md`);
 - obtain published Chromium extension IDs and register native-host manifests;
 - code-sign/notarize macOS packages; produce signed Windows/Linux installers
   (runbooks: `docs/packaging.md`, `docs/release-signing.md`; scripts under
@@ -49,5 +52,6 @@ Done for Tracker DNS foundation:
 - desktop Start/Stop local filter + consented hosts sinkhole plan/apply/rollback;
 - consented system-resolver plan/apply/rollback (macOS networksetup / Linux nmcli /
   Windows DnsClient) with honesty gates;
+- Ed25519 blocklist verify + offline `metadata-mask-blocklist-sign` tool;
 - Leak Guard resolver / hosts / local-filter inspection without third-party
   IP phone-home.

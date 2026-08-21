@@ -21,7 +21,7 @@ communications.
 ```text
 apps/desktop/              Tauri desktop interface
 apps/browser-companion/    MV3 companion (Chromium-first)
-crates/blocklist/          Curated tracker DNS manifests + hosts sinkhole plans
+crates/blocklist/          Curated tracker DNS manifests + hosts sinkhole plans (+ Ed25519 verify)
 crates/dns-filter/         Local UDP DNS sinkhole / forwarder (Tracker DNS)
 crates/companion-protocol/ Strict native-messaging status protocol
 crates/core/               Threat catalog and privacy score engine
@@ -40,7 +40,8 @@ docs/                      Threat model and architecture decisions
 ```
 
 See [Rust verification and pending native work](docs/rust-blocked.md).
-See [Tracker DNS](docs/tracker-dns.md) for local filter / hosts sinkhole behavior.
+See [Tracker DNS](docs/tracker-dns.md) for local filter / hosts sinkhole behavior
+and [Blocklist signing](docs/blocklist-signing.md) for Ed25519 offline verify.
 See [Companion bridge](docs/companion-bridge.md) for extension status wiring.
 See [optional operator tokens](docs/licensing.md), [VPN lab](docs/vpn-lab.md),
 [no-logs policy](docs/no-logs.md), [out-of-process helper](docs/out-of-process-helper.md),

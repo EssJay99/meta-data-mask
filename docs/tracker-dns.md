@@ -71,6 +71,6 @@ cache flush.
 ## Trust notes
 
 - Upstream choice moves trust for *allowed* queries; blocked names stay local
-- Lab blocklists ship unsigned (`signature_verified: false`) until signed
-  manifests are published
+- Lab blocklists may ship unsigned (`signature_verified: false`). Signed
+  manifests verify Ed25519 offline — see [Blocklist signing](blocklist-signing.md)
 - No query logs leave the device; counters stay in-process only

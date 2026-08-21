@@ -1885,9 +1885,24 @@ dependencies = [
 name = "metadata-mask-blocklist"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
+ "ed25519-dalek",
  "serde",
  "serde_json",
+ "sha2",
  "thiserror 2.0.20",
+]
+
+[[package]]
+name = "metadata-mask-blocklist-sign"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "ed25519-dalek",
+ "getrandom 0.2.17",
+ "metadata-mask-blocklist",
+ "rand_core",
+ "serde_json",
 ]
 
 [[package]]
