@@ -276,6 +276,7 @@ mod tests {
             std::env::set_var("MDM_HELPER_ALLOW_LIVE_WG", "0");
             std::env::set_var("MDM_HELPER_ALLOW_LIVE_NFT", "0");
             std::env::set_var("MDM_HELPER_ALLOW_LIVE_SERVICE", "0");
+            std::env::set_var("MDM_HELPER_ALLOW_LIVE_HOSTS", "0");
         }
         assert_ne!(
             std::env::var_os("MDM_HELPER_ALLOW_LIVE_WFP").as_deref(),
@@ -296,6 +297,11 @@ mod tests {
             std::env::var_os("MDM_HELPER_ALLOW_LIVE_SERVICE").as_deref(),
             Some(std::ffi::OsStr::new("1")),
             "CI/tests must not leave MDM_HELPER_ALLOW_LIVE_SERVICE=1"
+        );
+        assert_ne!(
+            std::env::var_os("MDM_HELPER_ALLOW_LIVE_HOSTS").as_deref(),
+            Some(std::ffi::OsStr::new("1")),
+            "CI/tests must not leave MDM_HELPER_ALLOW_LIVE_HOSTS=1"
         );
     }
 
@@ -397,6 +403,7 @@ mod tests {
                 operation: HelperOperation::InspectTunnelState,
                 consent: None,
                 tunnel: None,
+                hosts: None,
             })
             .expect("inspect");
         assert!(!inspect.claims_connected);
@@ -423,6 +430,7 @@ mod tests {
                 summary_acknowledged: plan_operation(HelperOperation::PlanTunnelBringUp).summary,
             }),
             tunnel: Some(payload),
+            hosts: None,
         });
         if let Ok(response) = apply {
             assert!(!response.claims_connected);

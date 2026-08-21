@@ -47,6 +47,30 @@ export type TrackerDnsStatus = {
   filter?: DnsFilterRuntimeStatus | null;
   guidedSteps?: string[];
   hostsPreviewLines?: number;
+  hostsLiveGate?: boolean;
+  hostsRequiresElevation?: boolean;
+};
+
+export type HostsSinkholePlan = {
+  block: string;
+  hostsPath: string;
+  alreadyApplied: boolean;
+  domainLines: number;
+  detail: string;
+  requiresElevation: boolean;
+  liveGateEnabled: boolean;
+  liveGateEnv: string;
+};
+
+export type HostsSinkholeApplyResult = {
+  applied: boolean;
+  systemDnsOverride: boolean;
+  requiresElevation: boolean;
+  hostsPath: string;
+  backupPath?: string | null;
+  detail: string;
+  lifecycle: string;
+  platform: string;
 };
 
 const manifest = manifestJson as BlocklistManifest;
@@ -183,21 +207,57 @@ export async function stopTrackerDnsFilter(): Promise<TrackerDnsStatus> {
   return { ...raw, mode: normalizeMode(raw.mode) };
 }
 
-export async function fetchHostsSinkholePlan(): Promise<string> {
+export async function fetchHostsSinkholePlan(): Promise<HostsSinkholePlan> {
   const invoke = getInvoke();
   if (!invoke) {
-    return [
-      "# BEGIN Meta Data Mask Tracker DNS",
-      "# Preview only — open the native app for the full plan.",
-      ...manifest.entries.slice(0, 5).flatMap((entry) => [
-        `0.0.0.0 ${entry.domain}`,
-        `:: ${entry.domain}`,
-      ]),
-      "# END Meta Data Mask Tracker DNS",
-      "",
-    ].join("\n");
+    return {
+      block: [
+        "# BEGIN Meta Data Mask Tracker DNS",
+        "# Preview only — open the native app for the full plan.",
+        ...manifest.entries.slice(0, 5).flatMap((entry) => [
+          `0.0.0.0 ${entry.domain}`,
+          `:: ${entry.domain}`,
+        ]),
+        "# END Meta Data Mask Tracker DNS",
+        "",
+      ].join("\n"),
+      hostsPath: "/etc/hosts",
+      alreadyApplied: false,
+      domainLines: Math.min(manifest.entries.length, 5) * 2,
+      detail:
+        "Vite preview only. Open the native app to plan/apply a consented hosts sinkhole.",
+      requiresElevation: true,
+      liveGateEnabled: false,
+      liveGateEnv: "MDM_HELPER_ALLOW_LIVE_HOSTS",
+    };
   }
-  return invoke<string>("tracker_dns_hosts_plan");
+  return invoke<HostsSinkholePlan>("tracker_dns_hosts_plan");
+}
+
+export async function applyHostsSinkhole(
+  userConsent: boolean,
+): Promise<HostsSinkholeApplyResult> {
+  const invoke = getInvoke();
+  if (!invoke) {
+    throw new Error("Hosts apply requires the native Tauri app and elevated helper.");
+  }
+  return invoke<HostsSinkholeApplyResult>("tracker_dns_hosts_apply", {
+    userConsent,
+  });
+}
+
+export async function rollbackHostsSinkhole(
+  userConsent: boolean,
+): Promise<HostsSinkholeApplyResult> {
+  const invoke = getInvoke();
+  if (!invoke) {
+    throw new Error(
+      "Hosts rollback requires the native Tauri app and elevated helper.",
+    );
+  }
+  return invoke<HostsSinkholeApplyResult>("tracker_dns_hosts_rollback", {
+    userConsent,
+  });
 }
 
 export function lookupDomain(host: string): {

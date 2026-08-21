@@ -372,6 +372,7 @@ mod tests {
             operation: HelperOperation::InspectTunnelState,
             consent: None,
             tunnel: None,
+            hosts: None,
         };
         let bytes = serde_json::to_vec(&IpcEnvelope::Request { request }).expect("json");
         let text = String::from_utf8(bytes).expect("utf8");

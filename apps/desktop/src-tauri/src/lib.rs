@@ -114,6 +114,8 @@ pub fn run() {
             dns_state::tracker_dns_start_filter,
             dns_state::tracker_dns_stop_filter,
             dns_state::tracker_dns_hosts_plan,
+            dns_state::tracker_dns_hosts_apply,
+            dns_state::tracker_dns_hosts_rollback,
             companion_state::companion_status,
             vpn_state::vpn_status,
             vpn_state::helper_install_status,

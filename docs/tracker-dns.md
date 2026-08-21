@@ -39,8 +39,17 @@ The blocklist engine can render a hosts-file block marked with:
 # END Meta Data Mask Tracker DNS
 ```
 
-The desktop app shows this as a **plan**. Applying it system-wide remains a
-consented elevated helper step so Mask never silently edits `/etc/hosts`.
+The desktop app can **plan**, **apply**, and **rollback** this block through the
+system helper. Live writes require:
+
+1. Explicit UI consent
+2. Helper elevation (root / admin / `MDM_HELPER_ELEVATED=1` for lab)
+3. `MDM_HELPER_ALLOW_LIVE_HOSTS=1`
+
+Without those gates, Mask returns an honest non-applied response and never
+silently edits `/etc/hosts` (or the Windows hosts path). Apply creates a
+timestamped backup beside the hosts file before replace, then attempts a DNS
+cache flush.
 
 ## Trust notes
 

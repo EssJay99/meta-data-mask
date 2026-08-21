@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
+  applyHostsSinkhole,
   fetchHostsSinkholePlan,
   fetchTrackerDnsStatus,
   getEmbeddedManifest,
   lookupDomain,
+  rollbackHostsSinkhole,
   startTrackerDnsFilter,
   stopTrackerDnsFilter,
+  type HostsSinkholeApplyResult,
+  type HostsSinkholePlan,
   type TrackerDnsStatus,
 } from "./lib/trackerDns";
 
@@ -15,6 +19,9 @@ type TrackerDnsPanelProps = {
   onStatus: (state: "protected" | "attention" | "unknown") => void;
 };
 
+const HOSTS_CONSENT_SUMMARY =
+  "I understand Mask will edit the system hosts file with a reversible, Marker-tagged Tracker DNS block, and that elevation plus MDM_HELPER_ALLOW_LIVE_HOSTS=1 are required for a live write.";
+
 export function TrackerDnsPanel({ enabled, onStatus }: TrackerDnsPanelProps) {
   const manifest = useMemo(() => getEmbeddedManifest(), []);
   const [status, setStatus] = useState<TrackerDnsStatus | null>(null);
@@ -22,7 +29,11 @@ export function TrackerDnsPanel({ enabled, onStatus }: TrackerDnsPanelProps) {
   const [lookup, setLookup] = useState<ReturnType<typeof lookupDomain> | null>(
     null,
   );
-  const [hostsPlan, setHostsPlan] = useState<string | null>(null);
+  const [hostsPlan, setHostsPlan] = useState<HostsSinkholePlan | null>(null);
+  const [hostsResult, setHostsResult] = useState<HostsSinkholeApplyResult | null>(
+    null,
+  );
+  const [hostsConsent, setHostsConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const onStatusRef = useRef(onStatus);
@@ -40,10 +51,9 @@ export function TrackerDnsPanel({ enabled, onStatus }: TrackerDnsPanelProps) {
         onStatusRef.current("unknown");
         return;
       }
-      if (next.mode === "local_proxy" && next.filter?.running) {
+      if (next.systemDnsOverride || (next.mode === "local_proxy" && next.filter?.running)) {
         onStatusRef.current("protected");
       } else {
-        // List ready / guided only — not system-wide yet.
         onStatusRef.current("attention");
       }
     }
@@ -60,7 +70,7 @@ export function TrackerDnsPanel({ enabled, onStatus }: TrackerDnsPanelProps) {
       const next = await startTrackerDnsFilter(false);
       setStatus(next);
       onStatusRef.current(
-        next.filter?.running ? "protected" : "attention",
+        next.systemDnsOverride || next.filter?.running ? "protected" : "attention",
       );
     } catch (cause) {
       setError(
@@ -77,7 +87,9 @@ export function TrackerDnsPanel({ enabled, onStatus }: TrackerDnsPanelProps) {
     try {
       const next = await stopTrackerDnsFilter();
       setStatus(next);
-      onStatusRef.current(enabled ? "attention" : "unknown");
+      onStatusRef.current(
+        next.systemDnsOverride ? "protected" : enabled ? "attention" : "unknown",
+      );
     } catch (cause) {
       setError(
         cause instanceof Error ? cause.message : "Could not stop local filter.",
@@ -101,6 +113,62 @@ export function TrackerDnsPanel({ enabled, onStatus }: TrackerDnsPanelProps) {
     }
   }
 
+  async function applyHosts() {
+    if (!hostsConsent) {
+      setError("Confirm consent before applying the hosts sinkhole.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await applyHostsSinkhole(true);
+      setHostsResult(result);
+      const next = await fetchTrackerDnsStatus(enabled);
+      setStatus(next);
+      onStatusRef.current(
+        next.systemDnsOverride || next.filter?.running ? "protected" : "attention",
+      );
+      if (!result.applied) {
+        setError(result.detail);
+      }
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "Could not apply hosts sinkhole.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function rollbackHosts() {
+    if (!hostsConsent) {
+      setError("Confirm consent before rolling back the hosts sinkhole.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await rollbackHostsSinkhole(true);
+      setHostsResult(result);
+      const next = await fetchTrackerDnsStatus(enabled);
+      setStatus(next);
+      onStatusRef.current(
+        next.systemDnsOverride || next.filter?.running ? "protected" : "attention",
+      );
+      if (!result.applied) {
+        setError(result.detail);
+      }
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Could not roll back hosts sinkhole.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function runLookup() {
     if (!enabled) {
       return;
@@ -118,9 +186,11 @@ export function TrackerDnsPanel({ enabled, onStatus }: TrackerDnsPanelProps) {
           <h2 id="tracker-heading">Tracker DNS</h2>
         </div>
         <span className="local-only">
-          {filterRunning
-            ? "Local proxy active"
-            : "Local filter · guided system-wide"}
+          {status?.systemDnsOverride
+            ? "Hosts override active"
+            : filterRunning
+              ? "Local proxy active"
+              : "Local filter · guided system-wide"}
         </span>
       </div>
 
@@ -143,7 +213,7 @@ export function TrackerDnsPanel({ enabled, onStatus }: TrackerDnsPanelProps) {
         <StatusChip
           label="Engine"
           value={modeLabel(status?.mode ?? "guided")}
-          tone={filterRunning ? "ok" : "attention"}
+          tone={filterRunning || status?.systemDnsOverride ? "ok" : "attention"}
         />
         <StatusChip
           label="Filter"
@@ -157,7 +227,7 @@ export function TrackerDnsPanel({ enabled, onStatus }: TrackerDnsPanelProps) {
         <StatusChip
           label="System DNS"
           value={
-            status?.systemDnsOverride ? "override on" : "pending / guided"
+            status?.systemDnsOverride ? "hosts override on" : "pending / guided"
           }
           tone={status?.systemDnsOverride ? "ok" : "attention"}
         />
@@ -201,6 +271,51 @@ export function TrackerDnsPanel({ enabled, onStatus }: TrackerDnsPanelProps) {
           Hosts sinkhole plan
         </button>
       </div>
+
+      {hostsPlan ? (
+        <div className="hosts-consent">
+          <label className="consent-label">
+            <input
+              type="checkbox"
+              checked={hostsConsent}
+              disabled={!enabled || busy}
+              onChange={(event) => setHostsConsent(event.target.checked)}
+            />
+            <span>{HOSTS_CONSENT_SUMMARY}</span>
+          </label>
+          <p className="panel-empty">
+            Target {hostsPlan.hostsPath}
+            {hostsPlan.alreadyApplied ? " · Mask block already present" : ""}
+            {" · "}
+            {hostsPlan.liveGateEnabled
+              ? "live gate on"
+              : `live gate off (${hostsPlan.liveGateEnv}=1 required)`}
+            {hostsPlan.requiresElevation ? " · elevation required" : ""}
+          </p>
+          <div className="lookup-row">
+            <button
+              className="primary-action"
+              disabled={!enabled || busy || !hostsConsent}
+              onClick={() => void applyHosts()}
+            >
+              Apply hosts sinkhole
+            </button>
+            <button
+              className="secondary-action"
+              disabled={!enabled || busy || !hostsConsent}
+              onClick={() => void rollbackHosts()}
+            >
+              Rollback hosts block
+            </button>
+          </div>
+          {hostsResult ? (
+            <p className="panel-empty">
+              {hostsResult.applied ? "Applied: " : "Not applied: "}
+              {hostsResult.detail}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
 
       {error ? <p className="panel-error">{error}</p> : null}
 
@@ -247,9 +362,10 @@ export function TrackerDnsPanel({ enabled, onStatus }: TrackerDnsPanelProps) {
       {hostsPlan ? (
         <details className="manifest-details" open>
           <summary>
-            Reversible hosts plan ({status?.hostsPreviewLines ?? "…"} lines)
+            Reversible hosts plan ({hostsPlan.domainLines} lines)
           </summary>
-          <pre className="hosts-preview">{hostsPlan}</pre>
+          <pre className="hosts-preview">{hostsPlan.block}</pre>
+          <p className="panel-empty">{hostsPlan.detail}</p>
         </details>
       ) : null}
 

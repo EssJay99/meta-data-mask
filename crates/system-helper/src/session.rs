@@ -1,8 +1,9 @@
 use crate::backend::{ApplyOutcome, TunnelBackend};
+use crate::hosts::{self, HostsApplyOutcome};
 use crate::plan_operation;
 use crate::protocol::{
-    ConsentReceipt, HelperError, HelperOperation, HelperRequest, HelperResponse, TunnelPayload,
-    SESSION_TOKEN_BYTES,
+    ConsentReceipt, HelperError, HelperOperation, HelperRequest, HelperResponse, HostsPayload,
+    TunnelPayload, SESSION_TOKEN_BYTES,
 };
 use crate::tunnel_state::{TunnelLifecycle, TunnelSnapshot};
 use crate::validate_request;
@@ -43,10 +44,10 @@ impl<B: TunnelBackend> HelperSession<B> {
         match request.operation {
             HelperOperation::InspectDns
             | HelperOperation::InspectLanDiscovery
-            | HelperOperation::PlanDnsSinkhole
             | HelperOperation::PlanLanQuiet
             | HelperOperation::PlanKillSwitch
             | HelperOperation::InspectTunnelState => Ok(self.plan_response(request.operation)),
+            HelperOperation::PlanDnsSinkhole => self.plan_hosts(request.hosts.as_ref()),
             HelperOperation::PlanTunnelBringUp => self.plan_tunnel(request.tunnel.as_ref()),
             HelperOperation::ApplyTunnelBringUp => {
                 self.require_consent(&request, HelperOperation::ApplyTunnelBringUp)?;
@@ -68,6 +69,14 @@ impl<B: TunnelBackend> HelperSession<B> {
                 self.require_consent(&request, HelperOperation::AcknowledgeTunnelDrop)?;
                 self.acknowledge_drop()
             }
+            HelperOperation::ApplyHostsSinkhole => {
+                self.require_consent(&request, HelperOperation::ApplyHostsSinkhole)?;
+                self.apply_hosts(request.hosts.as_ref())
+            }
+            HelperOperation::RollbackHostsSinkhole => {
+                self.require_consent(&request, HelperOperation::RollbackHostsSinkhole)?;
+                self.rollback_hosts()
+            }
         }
     }
 
@@ -77,12 +86,71 @@ impl<B: TunnelBackend> HelperSession<B> {
             operation,
             applied: false,
             requires_elevation: plan.requires_elevation,
-            reversible: plan.reversible,
+            reversible: true,
             tunnel_up: self.snapshot.tunnel_up(),
             kill_switch_active: self.snapshot.kill_switch_active(),
             claims_connected: self.snapshot.claims_connected(),
             lifecycle: self.snapshot.label().to_owned(),
             detail: plan.summary,
+            platform: self.backend.platform_name().to_owned(),
+        }
+    }
+
+    fn plan_hosts(&self, payload: Option<&HostsPayload>) -> Result<HelperResponse, HelperError> {
+        let elevated = self.backend.elevation_available();
+        let detail = if let Some(payload) = payload {
+            let plan = hosts::plan_hosts_sinkhole(payload, elevated)?;
+            plan.detail
+        } else {
+            let mut summary = plan_operation(HelperOperation::PlanDnsSinkhole).summary;
+            summary.push_str(&format!(
+                " elevated={} live_gate={}.",
+                elevated,
+                hosts::live_hosts_allowed()
+            ));
+            summary
+        };
+        Ok(HelperResponse {
+            operation: HelperOperation::PlanDnsSinkhole,
+            applied: false,
+            requires_elevation: true,
+            reversible: true,
+            tunnel_up: self.snapshot.tunnel_up(),
+            kill_switch_active: self.snapshot.kill_switch_active(),
+            claims_connected: self.snapshot.claims_connected(),
+            lifecycle: self.snapshot.label().to_owned(),
+            detail,
+            platform: self.backend.platform_name().to_owned(),
+        })
+    }
+
+    fn apply_hosts(&self, payload: Option<&HostsPayload>) -> Result<HelperResponse, HelperError> {
+        let payload = payload.ok_or(HelperError::MissingHostsPayload)?;
+        let outcome =
+            hosts::apply_hosts_sinkhole(payload, self.backend.elevation_available(), None)?;
+        Ok(self.hosts_outcome_response(HelperOperation::ApplyHostsSinkhole, outcome))
+    }
+
+    fn rollback_hosts(&self) -> Result<HelperResponse, HelperError> {
+        let outcome = hosts::rollback_hosts_sinkhole(self.backend.elevation_available(), None)?;
+        Ok(self.hosts_outcome_response(HelperOperation::RollbackHostsSinkhole, outcome))
+    }
+
+    fn hosts_outcome_response(
+        &self,
+        operation: HelperOperation,
+        outcome: HostsApplyOutcome,
+    ) -> HelperResponse {
+        HelperResponse {
+            operation,
+            applied: outcome.applied,
+            requires_elevation: outcome.requires_elevation,
+            reversible: true,
+            tunnel_up: self.snapshot.tunnel_up(),
+            kill_switch_active: self.snapshot.kill_switch_active(),
+            claims_connected: self.snapshot.claims_connected(),
+            lifecycle: self.snapshot.label().to_owned(),
+            detail: outcome.detail,
             platform: self.backend.platform_name().to_owned(),
         }
     }

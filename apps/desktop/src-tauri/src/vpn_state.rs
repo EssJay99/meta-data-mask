@@ -296,6 +296,7 @@ pub(crate) fn plan_vpn_connection(app: AppHandle) -> Result<ConnectionPlanDto, S
             operation: HelperOperation::PlanTunnelBringUp,
             consent: None,
             tunnel: Some(payload_from_profile(&profile)),
+            hosts: None,
         })?;
     }
     let mut dto = plan_dto(plan, &status);
@@ -335,6 +336,7 @@ pub(crate) fn apply_vpn_connection(
             summary_acknowledged: plan_summary,
         }),
         tunnel: Some(payload_from_profile(&profile)),
+        hosts: None,
     })?;
     let mut dto = apply_dto(response);
     let report = inspect_local_network();
@@ -358,6 +360,7 @@ pub(crate) fn apply_vpn_connection(
                 summary_acknowledged: ks_summary,
             }),
             tunnel: Some(payload_from_profile(&profile)),
+            hosts: None,
         }) {
             Ok(ks) => {
                 dto.kill_switch_active = ks.kill_switch_active;
@@ -400,6 +403,7 @@ pub(crate) fn teardown_vpn_connection(
                 .to_owned(),
         }),
         tunnel: profile.as_ref().map(payload_from_profile),
+        hosts: None,
     })?;
     Ok(apply_dto(response))
 }
@@ -418,6 +422,7 @@ pub(crate) fn acknowledge_vpn_tunnel_drop(app: AppHandle) -> Result<HelperApplyD
             summary_acknowledged: "tunnel drop observed".to_owned(),
         }),
         tunnel: profile.as_ref().map(payload_from_profile),
+        hosts: None,
     })?;
     Ok(apply_dto(response))
 }
@@ -454,6 +459,7 @@ fn run_drop_watcher(interface_up: bool) -> Result<(), String> {
                     summary_acknowledged: "automatic watcher: tunnel drop".to_owned(),
                 }),
                 tunnel: None,
+                hosts: None,
             })?;
         }
         return Ok(());
@@ -496,7 +502,7 @@ fn stop_background_watcher() {
     }
 }
 
-fn dispatch(request: HelperRequest) -> Result<HelperResponse, String> {
+pub(crate) fn dispatch(request: HelperRequest) -> Result<HelperResponse, String> {
     if oop_preferred() {
         match HelperClient::connect_default() {
             Ok(mut client) => {
@@ -515,7 +521,7 @@ fn dispatch(request: HelperRequest) -> Result<HelperResponse, String> {
     with_session(|session| session.handle(request))
 }
 
-fn ensure_session() {
+pub(crate) fn ensure_session() {
     let mut token_guard = SESSION_TOKEN
         .lock()
         .unwrap_or_else(|error| error.into_inner());
@@ -531,7 +537,7 @@ fn ensure_session() {
     }
 }
 
-fn current_token() -> [u8; SESSION_TOKEN_BYTES] {
+pub(crate) fn current_token() -> [u8; SESSION_TOKEN_BYTES] {
     *SESSION_TOKEN
         .lock()
         .unwrap_or_else(|error| error.into_inner())
@@ -573,6 +579,7 @@ fn helper_snapshot() -> Option<HelperResponse> {
                 operation: HelperOperation::InspectTunnelState,
                 consent: None,
                 tunnel: None,
+                hosts: None,
             }) {
                 return Some(response);
             }

@@ -19,6 +19,10 @@ pub enum HelperOperation {
     TeardownTunnel,
     DisableKillSwitch,
     AcknowledgeTunnelDrop,
+    /// Consented elevated hosts-file sinkhole apply (Mask markers only).
+    ApplyHostsSinkhole,
+    /// Remove Mask-managed hosts sinkhole block.
+    RollbackHostsSinkhole,
 }
 
 impl HelperOperation {
@@ -31,6 +35,8 @@ impl HelperOperation {
                 | Self::TeardownTunnel
                 | Self::DisableKillSwitch
                 | Self::AcknowledgeTunnelDrop
+                | Self::ApplyHostsSinkhole
+                | Self::RollbackHostsSinkhole
         )
     }
 }
@@ -60,6 +66,13 @@ pub struct TunnelPayload {
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct HostsPayload {
+    /// Full marked hosts block (`# BEGIN` … `# END`).
+    pub block: String,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct HelperRequest {
     pub protocol_version: u8,
     pub session_token: [u8; SESSION_TOKEN_BYTES],
@@ -68,6 +81,8 @@ pub struct HelperRequest {
     pub consent: Option<ConsentReceipt>,
     #[serde(default)]
     pub tunnel: Option<TunnelPayload>,
+    #[serde(default)]
+    pub hosts: Option<HostsPayload>,
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -112,6 +127,10 @@ pub enum HelperError {
     MissingTunnelPayload,
     #[error("invalid tunnel payload: {0}")]
     InvalidTunnelPayload(&'static str),
+    #[error("invalid hosts payload: {0}")]
+    InvalidHostsPayload(&'static str),
+    #[error("hosts payload is required for this operation")]
+    MissingHostsPayload,
     #[error("helper elevation is required")]
     ElevationRequired,
     #[error("operation is unavailable on this platform: {0}")]

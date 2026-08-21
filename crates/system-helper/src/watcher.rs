@@ -36,6 +36,7 @@ pub fn observe_tunnel_drop<B: TunnelBackend>(
                 .to_owned(),
         }),
         tunnel: None,
+        hosts: None,
     })?;
     Ok(Some(response))
 }
@@ -138,6 +139,7 @@ mod tests {
                 operation: HelperOperation::PlanTunnelBringUp,
                 consent: None,
                 tunnel: Some(payload.clone()),
+                hosts: None,
             })
             .expect("plan");
         session
@@ -152,6 +154,7 @@ mod tests {
                         .summary,
                 }),
                 tunnel: Some(payload.clone()),
+                hosts: None,
             })
             .expect("apply");
         session
@@ -165,6 +168,7 @@ mod tests {
                     summary_acknowledged: plan_operation(HelperOperation::PlanKillSwitch).summary,
                 }),
                 tunnel: Some(payload),
+                hosts: None,
             })
             .expect("ks");
 
@@ -189,6 +193,7 @@ mod tests {
                 operation: HelperOperation::PlanTunnelBringUp,
                 consent: None,
                 tunnel: Some(payload.clone()),
+                hosts: None,
             })
             .expect("plan");
         session
@@ -203,6 +208,7 @@ mod tests {
                         .summary,
                 }),
                 tunnel: Some(payload),
+                hosts: None,
             })
             .expect("apply");
         assert!(observe_tunnel_drop(&mut session, false)

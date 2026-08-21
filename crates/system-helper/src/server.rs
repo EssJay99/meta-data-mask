@@ -221,6 +221,7 @@ mod tests {
                     operation: HelperOperation::InspectTunnelState,
                     consent: None,
                     tunnel: None,
+                    hosts: None,
                 },
             },
         )
@@ -258,6 +259,7 @@ mod tests {
                     operation: HelperOperation::InspectTunnelState,
                     consent: None,
                     tunnel: None,
+                    hosts: None,
                 },
             },
         )
@@ -273,6 +275,7 @@ mod tests {
                     operation: HelperOperation::InspectTunnelState,
                     consent: None,
                     tunnel: None,
+                    hosts: None,
                 },
             },
         )

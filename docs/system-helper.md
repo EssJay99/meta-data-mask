@@ -66,6 +66,7 @@ See `docs/release-signing.md` for CI secrets and certificate handling. Never com
 | `MDM_HELPER_ALLOW_LIVE_NFT=1` | Allow live `nft -f` on Linux (off by default) |
 | `MDM_HELPER_ALLOW_LIVE_WFP=1` | Allow live Mask-named netsh rules on Windows (off by default) |
 | `MDM_HELPER_ALLOW_LIVE_SERVICE=1` | Allow live Windows SCM service create (off by default) |
+| `MDM_HELPER_ALLOW_LIVE_HOSTS=1` | Allow live Mask-marked hosts sinkhole apply/rollback (off by default) |
 
 Never commit WireGuard private keys. Ship only a **code-signed** helper binary with the
 LaunchDaemon (or Windows service) installer for production.
